@@ -57,22 +57,25 @@ jobs:
       - name: Sign release APK with the debug key
         run: |
           set -euo pipefail
-          KEYSTORE="$HOME/.android/debug.keystore"
+          # Stable debug/sideload key committed to the repo so users can update
+          # release APKs without uninstalling. Never use this key for Play Store.
+          KEYSTORE="ci/amnezia-mt-debug.jks"
           if [ ! -f "$KEYSTORE" ]; then
+            mkdir -p ci
             keytool -genkeypair -v \
               -keystore "$KEYSTORE" \
               -storepass android \
-              -alias androiddebugkey \
+              -alias amneziamt \
               -keypass android \
               -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
+              -dname "CN=Amnezia MT Debug,O=Amnezia MT,C=US"
           fi
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort | tail -n 1)"
           "$APKSIGNER" sign \
             --ks "$KEYSTORE" \
             --ks-pass pass:android \
             --key-pass pass:android \
-            --ks-key-alias androiddebugkey \
+            --ks-key-alias amneziamt \
             --out ui/build/outputs/apk/release/ui-release.apk \
             ui/build/outputs/apk/release/ui-release-unsigned.apk
 

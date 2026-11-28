@@ -36,6 +36,10 @@ cd AmneziaWG-Fork
 The `libbox.aar` is pinned to `1.14.4-lx.37` and is intentionally not committed (about 120 MB).
 `scripts/fetch-libbox.ps1` is available for Windows.
 
+Release APKs attached to GitHub Releases are signed with the public debug/sideload key in
+`ci/amnezia-mt-debug.jks`, so they can be updated in place. Do not use this key for Google Play;
+configure the real keystore secrets for that.
+
 ## Status
 
 The routing core and the new Routing screen were tested on an Android 15 emulator:

@@ -117,7 +117,7 @@ class TvMainActivity : AppCompatActivity() {
             AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
                 applicationScope.launch {
-                    UserKnobs.setDarkTheme(true)
+                    UserKnobs.setThemeMode("dark")
                 }
             }
         }

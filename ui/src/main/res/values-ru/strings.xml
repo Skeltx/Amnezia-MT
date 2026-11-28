@@ -287,6 +287,7 @@
     <string name="routing_change">Изменить</string>
     <string name="routing_empty">Правил пока нет. Добавьте правило, чтобы пустить приложение или сайт через туннель.</string>
     <string name="routing_invalid_target">Укажите цель</string>
+    <string name="route_summary">Маршрут по умолчанию: %1$s · изменить можно в «Маршрутизации»</string>
     <string name="tunnels_title">Туннели</string>
     <string name="awg_parameters">Параметры AmneziaWG</string>
     <string name="app_subtitle">Раздельное туннелирование</string>
@@ -294,4 +295,5 @@
     <string name="add_tunnel_sheet_subtitle">Импортируйте конфигурацию или создайте пустой туннель.</string>
     <string name="empty_tunnels_title">Туннелей пока нет</string>
     <string name="empty_tunnels_subtitle">Импортируйте конфигурацию или создайте новый туннель.</string>
+    <string name="theme_title">Тема</string>
 </resources>

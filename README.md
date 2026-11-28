@@ -1,4 +1,4 @@
-# AmneziaWG Fork — multi-tunnel split tunnelling
+# Amnezia MT — multi-tunnel split tunnelling
 
 Android GUI for [AmneziaWG](https://amnezia.org/learn-more/31_amneziawg) with a
 [sing-box-lx](https://github.com/Leadaxe/sing-box-lx) routing core.
@@ -15,6 +15,7 @@ Android GUI for [AmneziaWG](https://amnezia.org/learn-more/31_amneziawg) with a
   protection, padding) are passed to the engine as-is.
 - The UI keeps the existing XML/Material 3 screens and adds a **Routing** screen; the tunnel
   list, detail hero, add-tunnel sheet and dark/light themes were redesigned.
+- Theme can be switched in **Settings → Advanced → Theme** (System / Light / Dark).
 - Minimum Android version: **10 (API 29)**.
 
 ## Screenshots
@@ -22,10 +23,6 @@ Android GUI for [AmneziaWG](https://amnezia.org/learn-more/31_amneziawg) with a
 | Main (light) | Main (dark) | Routing |
 |---|---|---|
 | ![Main light](docs/screens/main-light.png) | ![Main dark](docs/screens/main-dark.png) | ![Routing](docs/screens/routing.png) |
-
-| Tunnel detail | Add tunnel |
-|---|---|
-| ![Detail](docs/screens/tunnel-detail.png) | ![Add tunnel](docs/screens/add-tunnel.png) |
 
 ## Building
 

@@ -103,8 +103,12 @@ abstract class BaseFragment : Fragment(), OnSelectedTunnelChangedListener {
                     Toast.makeText(activity, message, Toast.LENGTH_LONG).show()
                 Log.e(TAG, message, e)
             }
+            onTunnelStateChanged()
         }
     }
+
+    /** Called after a tunnel toggle has been applied, for fragments that show aggregate state. */
+    protected open fun onTunnelStateChanged() = Unit
 
     companion object {
         private const val TAG = "AmneziaWG/BaseFragment"

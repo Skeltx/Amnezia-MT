@@ -47,6 +47,18 @@ object UserKnobs {
         }
     }
 
+    private val THEME_MODE = stringPreferencesKey("theme_mode")
+    val themeMode: Flow<String>
+        get() = Application.getPreferencesDataStore().data.map {
+            it[THEME_MODE] ?: "system"
+        }
+
+    suspend fun setThemeMode(mode: String) {
+        Application.getPreferencesDataStore().edit {
+            it[THEME_MODE] = mode
+        }
+    }
+
     private val ALLOW_REMOTE_CONTROL_INTENTS = booleanPreferencesKey("allow_remote_control_intents")
     val allowRemoteControlIntents: Flow<Boolean>
         get() = Application.getPreferencesDataStore().data.map {

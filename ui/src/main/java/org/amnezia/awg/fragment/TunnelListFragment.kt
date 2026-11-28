@@ -33,6 +33,7 @@ import org.amnezia.awg.activity.TunnelCreatorActivity
 import org.amnezia.awg.databinding.ObservableKeyedRecyclerViewAdapter.RowConfigurationHandler
 import org.amnezia.awg.databinding.TunnelListFragmentBinding
 import org.amnezia.awg.databinding.TunnelListItemBinding
+import org.amnezia.awg.engine.RoutingRulesStore
 import org.amnezia.awg.model.ObservableTunnel
 import org.amnezia.awg.util.ErrorMessages
 import org.amnezia.awg.util.QrCodeFromFileScanner
@@ -102,6 +103,7 @@ class TunnelListFragment : BaseFragment() {
             openRouting.setOnClickListener {
                 startActivity(Intent(requireContext(), RoutingActivity::class.java))
             }
+            updateRouteSummary()
             createFab.setOnClickListener {
                 if (childFragmentManager.findFragmentByTag("BOTTOM_SHEET") != null)
                     return@setOnClickListener
@@ -133,6 +135,36 @@ class TunnelListFragment : BaseFragment() {
         backPressedCallback?.isEnabled = false
 
         return binding?.root
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateRouteSummary()
+    }
+
+    override fun onTunnelStateChanged() {
+        updateRouteSummary()
+    }
+
+    private fun updateRouteSummary() {
+        if (binding == null) return
+        lifecycleScope.launch {
+            val settings = RoutingRulesStore(requireContext()).load()
+            val active = runCatching {
+                Application.getTunnelManager().getTunnels()
+                    .filter { it.state == org.amnezia.awg.backend.Tunnel.State.UP }
+            }.getOrDefault(emptyList())
+            var outbound = settings.defaultOutbound
+            if (outbound == "direct" && settings.rules.isEmpty() && active.size == 1) {
+                outbound = active.first().name
+            }
+            val label = when (outbound) {
+                "direct" -> getString(R.string.routing_direct)
+                "block" -> getString(R.string.routing_block)
+                else -> outbound
+            }
+            binding?.routeSummary?.text = getString(R.string.route_summary, label)
+        }
     }
 
     override fun onDestroyView() {

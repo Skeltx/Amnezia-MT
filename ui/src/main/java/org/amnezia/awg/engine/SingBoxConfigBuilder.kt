@@ -44,9 +44,16 @@ object SingBoxConfigBuilder {
             else -> if (tags.containsKey(settings.defaultOutbound)) settings.defaultOutbound else "direct"
         }
         // Turning on a single tunnel without any rules should keep the familiar "everything
-        // through this tunnel" behaviour.
-        if (allRules.none { it.enabled } && defaultOutbound == "direct") {
+        // through this tunnel" behaviour. With several tunnels and no rules we stay on direct:
+        // otherwise all traffic would silently go through an arbitrary first tunnel and a dead
+        // server would look like "the VPN broke the internet".
+        if (allRules.none { it.enabled } && defaultOutbound == "direct" && active.size == 1) {
             defaultOutbound = active.keys.first()
+        }
+
+        val finalTag = when (defaultOutbound) {
+            "direct", "block" -> defaultOutbound
+            else -> tags[defaultOutbound] ?: "direct"
         }
 
         val root = JSONObject()
@@ -61,6 +68,9 @@ object SingBoxConfigBuilder {
                     put("type", "https")
                     put("tag", DNS_REMOTE)
                     put("server", "1.1.1.1")
+                    // When the default route is a tunnel, send DNS through that tunnel instead
+                    // of relying on direct access to 1.1.1.1 (often blocked by ISPs).
+                    if (finalTag != "direct" && finalTag != "block") put("detour", finalTag)
                 })
             })
             put("final", DNS_REMOTE)
@@ -175,10 +185,6 @@ object SingBoxConfigBuilder {
             })
         })
 
-        val finalTag = when (defaultOutbound) {
-            "direct", "block" -> defaultOutbound
-            else -> tags[defaultOutbound] ?: "direct"
-        }
         root.put("route", JSONObject().apply {
             put("rules", routeRules)
             put("final", finalTag)

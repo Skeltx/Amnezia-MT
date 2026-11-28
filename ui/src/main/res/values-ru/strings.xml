@@ -296,4 +296,31 @@
     <string name="empty_tunnels_title">Туннелей пока нет</string>
     <string name="empty_tunnels_subtitle">Импортируйте конфигурацию или создайте новый туннель.</string>
     <string name="theme_title">Тема</string>
+
+    <!-- Параметры AmneziaWG -->
+    <string name="junk_packet_count">Количество junk-пакетов</string>
+    <string name="junk_packet_min_size">Мин. размер junk-пакета</string>
+    <string name="junk_packet_max_size">Макс. размер junk-пакета</string>
+    <string name="init_packet_junk_size">Junk-размер init-пакета</string>
+    <string name="response_packet_junk_size">Junk-размер response-пакета</string>
+    <string name="cookie_reply_packet_junk_size">Junk-размер cookie-reply</string>
+    <string name="transport_packet_junk_size">Junk-размер transport-пакета</string>
+    <string name="init_packet_magic_header">Magic header init-пакета</string>
+    <string name="response_packet_magic_header">Magic header response-пакета</string>
+    <string name="underload_packet_magic_header">Magic header underload-пакета</string>
+    <string name="transport_packet_magic_header">Magic header transport-пакета</string>
+    <string name="special_junk_i1">Специальный junk I1</string>
+    <string name="special_junk_i2">Специальный junk I2</string>
+    <string name="special_junk_i3">Специальный junk I3</string>
+    <string name="special_junk_i4">Специальный junk I4</string>
+    <string name="special_junk_i5">Специальный junk I5</string>
+    <string name="header_protection_key">Ключ защиты заголовка</string>
+    <string name="content_padding_addition">Добавка content padding</string>
+    <string name="rekey_after_time">Rekey через</string>
+    <string name="rekey_timeout">Таймаут rekey</string>
+    <string name="reject_after_time">Reject через</string>
+    <string name="keepalive_timeout">Таймаут keepalive</string>
+    <string name="max_handshake_attempts">Макс. попыток handshake</string>
+    <string name="random_trailers">Случайные trailers</string>
+    <string name="disable_cookies">Отключить cookies</string>
 </resources>

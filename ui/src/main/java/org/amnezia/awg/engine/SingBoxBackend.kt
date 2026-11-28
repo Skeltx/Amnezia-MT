@@ -97,11 +97,22 @@ class SingBoxBackend(private val context: android.content.Context) : Backend {
     /**
      * The UI updates the tunnel state after [setState] returns, so report status on the next
      * main-loop turn instead of synchronously (the tunnel would still be DOWN at that point).
+     *
+     * Starting the foreground service is asynchronous: when the first callback fires the engine
+     * may not have reported itself as running yet. Retry for a few seconds instead of dropping
+     * the only status update, otherwise every tunnel stays on "Connecting" after a restart.
      */
-    private fun notifyStatus(connected: Boolean) {
+    private fun notifyStatus(connected: Boolean, attempt: Int = 0) {
         mainHandler.postDelayed({
-            if (connected && !EngineController.running) return@postDelayed
-            statusCallback?.onStatusChanged(connected)
-        }, if (connected) 1200L else 0L)
+            if (connected) {
+                if (!EngineController.running) {
+                    if (attempt < 20) notifyStatus(true, attempt + 1)
+                    return@postDelayed
+                }
+                statusCallback?.onStatusChanged(true)
+            } else {
+                statusCallback?.onStatusChanged(false)
+            }
+        }, if (connected) 300L else 0L)
     }
 }

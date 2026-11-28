@@ -1,59 +1,168 @@
-# Amnezia MT — multi-tunnel split tunnelling
+<div align="center">
 
-Android GUI for [AmneziaWG](https://amnezia.org/learn-more/31_amneziawg) with a
-[sing-box-lx](https://github.com/Leadaxe/sing-box-lx) routing core.
+<img src="docs/logo.png" width="132" alt="Amnezia MT" />
 
-## What is different from upstream
+# Amnezia MT
 
-- **Several tunnels can be active at the same time.** One Android `VpnService` hosts one TUN and
-  any number of AmneziaWG/WireGuard endpoints.
-- **Routing rules** send an application, a domain or an IP/CIDR through a chosen tunnel, directly
-  or to a block action.
-- Existing per-app `IncludedApplications` / `ExcludedApplications` from a `.conf` are converted
-  into routing rules automatically.
-- AmneziaWG **1.x, 2.0 and 3.x** parameters (`Jc/Jmin/Jmax`, `S1–S4`, `H1–H4`, `I1–I5`, header
-  protection, padding) are passed to the engine as-is.
-- The UI keeps the existing XML/Material 3 screens and adds a **Routing** screen; the tunnel
-  list, detail hero, add-tunnel sheet and dark/light themes were redesigned.
-- Theme can be switched in **Settings → Advanced → Theme** (System / Light / Dark).
-- Minimum Android version: **10 (API 29)**.
+**Android-клиент AmneziaWG с несколькими туннелями одновременно  
+и маршрутизацией по приложениям, доменам и IP-адресам.**
 
-## Screenshots
+[![Последний релиз](https://img.shields.io/github/v/release/Skeltx/AmneziaWG-Fork?style=flat-square&label=release&color=2ea043)](https://github.com/Skeltx/AmneziaWG-Fork/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/Skeltx/AmneziaWG-Fork/ci.yml?branch=master&style=flat-square&label=CI)](https://github.com/Skeltx/AmneziaWG-Fork/actions/workflows/ci.yml)
+[![Лицензия: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-8957e5?style=flat-square)](LICENSE)
+[![Android 10+](https://img.shields.io/badge/Android-10%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#требования)
+[![AmneziaWG 1.x–3.x](https://img.shields.io/badge/AmneziaWG-1.x%E2%80%933.x-1f6feb?style=flat-square)](https://amnezia.org)
 
-| Main (light) | Main (dark) | Routing |
+[Скачать APK](https://github.com/Skeltx/AmneziaWG-Fork/releases/latest) ·
+[Маршрутизация](docs/ROUTING.md) ·
+[Архитектура](docs/ARCHITECTURE.md) ·
+[Сборка](docs/DEVELOPMENT.md) ·
+[English](README.en.md)
+
+</div>
+
+---
+
+**Amnezia MT** — форк [AmneziaWG для Android](https://github.com/amnezia-vpn/amneziawg-android) с
+собственным ядром маршрутизации на [sing-box-lx](https://github.com/Leadaxe/sing-box-lx).
+Вместо одного активного туннеля приложение поднимает **один TUN и сколько угодно
+AmneziaWG/WireGuard-эндпоинтов**, а правила решают, куда направить трафик каждого
+приложения, домена или подсети.
+
+## Возможности
+
+| | |
+|---|---|
+| 🧩 **Несколько туннелей сразу** | Один Android `VpnService`, один TUN, N активных AmneziaWG-подключений. |
+| 📱 **Маршрутизация по приложению** | `com.android.chrome` → один туннель, банк → другой, остальное → напрямую. |
+| 🌐 **Маршрутизация по домену** | `example.org` и поддомены определяются через TLS/HTTP/QUIC-sniffing. |
+| 🔢 **Маршрутизация по IP/CIDR** | Отдельные подсети можно отправить в туннель, напрямую или заблокировать. |
+| 🎛 **Маршрут по умолчанию** | `Direct`, `Block` или любой из активных туннелей. |
+| 🔐 **AmneziaWG 1.x–3.x** | `Jc/Jmin/Jmax`, `S1–S4`, `H1–H4`, `I1–I5`, padding и тайминги 3.x передаются в ядро как есть. |
+| 🎨 **Новый интерфейс** | Карточки туннелей, экран деталей, выбор темы (системная / светлая / тёмная). |
+| 🚫 **Без root и без аналитики** | Обычный `VpnService`, все ключи и правила хранятся только на устройстве. |
+
+## Скриншоты
+
+| Главный экран (светлая) | Главный экран (тёмная) |
+|:---:|:---:|
+| ![Светлая тема](docs/screens/main-light.png) | ![Тёмная тема](docs/screens/main-dark.png) |
+
+| Маршрутизация | Детали туннеля |
+|:---:|:---:|
+| ![Маршрутизация](docs/screens/routing.png) | ![Детали туннеля](docs/screens/tunnel-detail.png) |
+
+| Добавление туннеля |
+|:---:|
+| ![Добавление туннеля](docs/screens/add-tunnel.png) |
+
+## Установка
+
+1. Скачайте `ui-release.apk` со [страницы релизов](https://github.com/Skeltx/AmneziaWG-Fork/releases/latest).
+2. Разрешите установку из неизвестных источников и откройте APK.
+3. При первом запуске разрешите приложению создать VPN-подключение.
+
+> **Важно.** Релизы начиная с **v34** подписаны постоянным ключом
+> `ci/amnezia-mt-debug.jks`. Если у вас стоит v31–v33, удалите старую версию один раз —
+> дальше обновления будут устанавливаться поверх.
+
+### Требования
+
+- Android **10 (API 29)** или новее;
+- архитектура `arm64-v8a`, `armeabi-v7a` или `x86_64`;
+- root **не нужен**.
+
+## Быстрый старт
+
+1. **Добавьте конфиг.** Нажмите «＋» и импортируйте `.conf` из AmneziaWG (файл или QR-код).
+2. **Включите туннель.** Переключатель на карточке туннеля. Можно включить сразу несколько.
+3. **Настройте маршруты.** Кнопка **Routing** → добавьте правила или выберите маршрут по умолчанию.
+4. **Проверьте главный экран.** Строка `Маршрут по умолчанию: …` показывает, куда идёт трафик.
+
+## Как работает маршрутизация
+
+Правило состоит из **типа цели**, **самой цели** и **действия**:
+
+| Тип цели | Пример | Что совпадает |
 |---|---|---|
-| ![Main light](docs/screens/main-light.png) | ![Main dark](docs/screens/main-dark.png) | ![Routing](docs/screens/routing.png) |
+| Приложение | `com.android.chrome` | Весь трафик пакета (по UID). |
+| Домен | `example.org`, `*.example.org` | Домен и его поддомены после sniffing. |
+| IP / CIDR | `10.0.0.0/8`, `1.1.1.1` | Адрес назначения. |
 
-## Building
+Действие — это имя туннеля, **Direct** (мимо VPN) или **Block** (отклонить соединение).
+
+### Маршрут по умолчанию
+
+- **Один активный туннель и нет правил** → весь трафик идёт через него, как в обычном VPN.
+- **Два и более активных туннеля и нет правил** → маршрут по умолчанию `Direct`, чтобы
+  недоступный сервер не «отключал интернет». Нужный туннель выбирается вручную.
+- **Есть правила** → они имеют приоритет над маршрутом по умолчанию.
+
+Подробнее: [docs/ROUTING.md](docs/ROUTING.md).
+
+## Сборка
 
 ```bash
-git clone --recurse-submodules https://github.com/Skeltx/AmneziaWG-Fork
+git clone --recurse-submodules https://github.com/Skeltx/AmneziaWG-Fork.git
 cd AmneziaWG-Fork
-./scripts/fetch-libbox.sh
-./gradlew assembleDebug
+
+# Скачать закреплённый libbox.aar (≈120 МБ, в git не хранится)
+./scripts/fetch-libbox.sh          # Windows: .\scripts\fetch-libbox.ps1
+
+./gradlew :ui:assembleDebug        # debug APK
+./gradlew :ui:assembleRelease      # release APK с R8
 ```
 
-The `libbox.aar` is pinned to `1.14.4-lx.37` and is intentionally not committed (about 120 MB).
-`scripts/fetch-libbox.ps1` is available for Windows.
+Нужны **JDK 17** и **Android SDK 36**. Полная инструкция, тесты и запуск на эмуляторе —
+в [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
-Release APKs attached to GitHub Releases are signed with the public debug/sideload key in
-`ci/amnezia-mt-debug.jks`, so they can be updated in place. Do not use this key for Google Play;
-configure the real keystore secrets for that.
+## Архитектура
 
-## Status
+```
+VpnService (SingBoxService)
+└── sing-box-lx
+    ├── TUN 172.19.0.1/30 (gvisor, DNS hijack)
+    ├── endpoint tunnel_home  ── AmneziaWG 1.x/2.0/3.x
+    ├── endpoint tunnel_work  ── AmneziaWG 1.x/2.0/3.x
+    └── route: package / domain / ip_cidr → endpoint | direct | block
+```
 
-The routing core and the new Routing screen were tested on an Android 15 emulator:
+- `SingBoxConfigBuilder` собирает JSON sing-box из конфигов и правил;
+- `SingBoxBackend` реализует `Backend` и держит набор активных туннелей;
+- `EngineController` запускает, перезагружает и останавливает сервис;
+- правила хранятся в `filesDir/routing.json`, сгенерированный конфиг — в `filesDir/engine/config.json`.
 
-- two AmneziaWG endpoints start at the same time;
-- `com.android.chrome` is routed through one tunnel and `com.google.android.gms` through another;
-- a domain rule (`example.org`) is matched after TLS/HTTP sniffing;
-- the service stops cleanly and removes the VPN interface.
+Подробнее: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-A live tunnel handshake was not tested in this repository because no test server credentials are
-stored here. Use a real AmneziaWG server for end-to-end verification.
+## Статус
 
-## Licences
+Проверено на эмуляторе Android 15 (API 35, x86_64):
 
-The combined fork is distributed under **GPL-3.0** because it embeds sing-box-lx. The original
-AmneziaWG Android sources remain available under **Apache-2.0**; see
-[`LICENSE-APACHE-2.0`](LICENSE-APACHE-2.0). See [`NOTICE`](NOTICE) for third-party components.
+- два AmneziaWG-эндпоинта работают одновременно;
+- Chrome и GMS маршрутизируются в разные туннели;
+- доменное правило срабатывает после TLS/HTTP sniffing;
+- остановка последнего туннеля корректно убирает VPN-интерфейс;
+- release-сборка после R8 запускается и поднимает VPN.
+
+**Ограничения текущей версии:**
+
+- реальный handshake проверяйте на своём AmneziaWG-сервере — тестовых ключей в репозитории нет;
+- статус «Connected» означает, что ядро запущено, а не что handshake прошёл;
+- статистика и время последнего handshake пока не отображаются;
+- DNS — DoH `1.1.1.1` (при выбранном туннеле запросы идут через него);
+- APK пока universal, без ABI-splits.
+
+## Приватность
+
+Приложение не содержит аналитики и рекламы, не отправляет конфиги и ключи на сторонние
+серверы. Всё, что нужно для работы, лежит в приватном каталоге приложения.
+
+## Лицензии
+
+Форк распространяется под **GPL-3.0**, потому что включает sing-box-lx.
+Исходники AmneziaWG остаются под **Apache-2.0** — см. [`LICENSE-APACHE-2.0`](LICENSE-APACHE-2.0).
+Сторонние компоненты перечислены в [`NOTICE`](NOTICE).
+
+<div align="center">
+<sub>Сделано на основе AmneziaWG и sing-box-lx. AmneziaWG — торговая марка Amnezia.</sub>
+</div>

@@ -1,0 +1,121 @@
+<div align="center">
+
+<img src="docs/logo.png" width="132" alt="Amnezia MT" />
+
+# Amnezia MT
+
+**Android AmneziaWG client with several simultaneous tunnels  
+and per-app, per-domain and per-IP routing.**
+
+[![Latest release](https://img.shields.io/github/v/release/Skeltx/AmneziaWG-Fork?style=flat-square&label=release&color=2ea043)](https://github.com/Skeltx/AmneziaWG-Fork/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/Skeltx/AmneziaWG-Fork/ci.yml?branch=master&style=flat-square&label=CI)](https://github.com/Skeltx/AmneziaWG-Fork/actions/workflows/ci.yml)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-8957e5?style=flat-square)](LICENSE)
+[![Android 10+](https://img.shields.io/badge/Android-10%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Skeltx/AmneziaWG-Fork#requirements)
+
+[Download APK](https://github.com/Skeltx/AmneziaWG-Fork/releases/latest) ·
+[Routing](docs/ROUTING.md) ·
+[Architecture](docs/ARCHITECTURE.md) ·
+[Русский](README.md)
+
+</div>
+
+---
+
+**Amnezia MT** is a fork of [AmneziaWG for Android](https://github.com/amnezia-vpn/amneziawg-android)
+with a [sing-box-lx](https://github.com/Leadaxe/sing-box-lx) routing core. One Android
+`VpnService` hosts one TUN and any number of AmneziaWG/WireGuard endpoints; routing rules decide
+which endpoint a package, domain or subnet uses.
+
+## Features
+
+- **Several tunnels at once** — one TUN, N active AmneziaWG endpoints.
+- **Per-app routing** — `com.android.chrome` → one tunnel, a bank app → another, the rest → direct.
+- **Per-domain routing** — matched after TLS/HTTP/QUIC sniffing, including subdomains.
+- **Per-IP/CIDR routing** — send, bypass or block individual subnets.
+- **Default route** — `Direct`, `Block` or any active tunnel.
+- **AmneziaWG 1.x–3.x** — `Jc/Jmin/Jmax`, `S1–S4`, `H1–H4`, `I1–I5`, padding and 3.x timings
+  are passed to the engine as-is.
+- **Redesigned UI** — tunnel cards, detail hero, add-tunnel sheet, system/light/dark theme.
+- **No root, no analytics** — keys and rules stay on the device.
+
+## Screenshots
+
+| Main (light) | Main (dark) |
+|:---:|:---:|
+| ![Light](docs/screens/main-light.png) | ![Dark](docs/screens/main-dark.png) |
+
+| Routing | Tunnel detail |
+|:---:|:---:|
+| ![Routing](docs/screens/routing.png) | ![Detail](docs/screens/tunnel-detail.png) |
+
+| Add tunnel |
+|:---:|
+| ![Add tunnel](docs/screens/add-tunnel.png) |
+
+## Install
+
+1. Download `ui-release.apk` from the [latest release](https://github.com/Skeltx/AmneziaWG-Fork/releases/latest).
+2. Allow installation from unknown sources and open the APK.
+3. Grant the VPN permission on first launch.
+
+> Releases from **v34** on are signed with the stable key `ci/amnezia-mt-debug.jks`.
+> If you have v31–v33 installed, uninstall it once; later updates install in place.
+
+Requirements: Android **10 (API 29)+**, `arm64-v8a` / `armeabi-v7a` / `x86_64`.
+
+## Routing in short
+
+A rule is **target type** + **target** + **action**:
+
+| Type | Example |
+|---|---|
+| Application | `com.android.chrome` |
+| Domain | `example.org`, `*.example.org` |
+| IP / CIDR | `10.0.0.0/8`, `1.1.1.1` |
+
+Action: tunnel name, **Direct** or **Block**.
+
+- one active tunnel and no rules → everything goes through it;
+- two or more tunnels and no rules → default route is `Direct`, so a dead server cannot
+  “break the internet”;
+- explicit rules always win over the default route.
+
+See [docs/ROUTING.md](docs/ROUTING.md) for details (in Russian).
+
+## Build
+
+```bash
+git clone --recurse-submodules https://github.com/Skeltx/AmneziaWG-Fork.git
+cd AmneziaWG-Fork
+./scripts/fetch-libbox.sh        # Windows: .\scripts\fetch-libbox.ps1
+./gradlew :ui:assembleDebug
+```
+
+Requires JDK 17 and Android SDK 36. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
+## Architecture
+
+```
+VpnService (SingBoxService)
+└── sing-box-lx
+    ├── TUN 172.19.0.1/30 (gvisor, DNS hijack)
+    ├── endpoint tunnel_home  ── AmneziaWG 1.x/2.0/3.x
+    ├── endpoint tunnel_work  ── AmneziaWG 1.x/2.0/3.x
+    └── route: package / domain / ip_cidr → endpoint | direct | block
+```
+
+Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Status
+
+Tested on an Android 15 emulator (API 35, x86_64): two endpoints at once, per-app routing,
+domain rule after sniffing, clean shutdown, release build after R8.
+
+Known limitations: no live handshake/statistics yet (“Connected” means the engine is running),
+DNS is fixed to DoH `1.1.1.1`, universal APK without ABI splits, package rules may not work on
+OEM ROMs where `getConnectionOwnerUid` throws.
+
+## Licence
+
+The fork is distributed under **GPL-3.0** because it embeds sing-box-lx. Original AmneziaWG
+sources remain **Apache-2.0**; see [`LICENSE-APACHE-2.0`](LICENSE-APACHE-2.0) and [`NOTICE`](NOTICE).

@@ -1,0 +1,151 @@
+# Архитектура
+
+Amnezia MT — форк AmneziaWG для Android. Вместо одного процесса `wg-go` на каждый туннель
+используется одно ядро **sing-box-lx**, которое держит TUN и любое число WireGuard-эндпоинтов.
+
+## Схема
+
+```
+┌──────────────────────────── Android ────────────────────────────┐
+│                                                                 │
+│  UI (XML / Material 3)                                          │
+│    MainActivity · TunnelListFragment · RoutingActivity          │
+│                          │                                      │
+│                          ▼                                      │
+│  Backend (org.amnezia.awg.backend.Backend)                      │
+│    SingBoxBackend  ── active tunnels: Map<name, Config>         │
+│         │                                                       │
+│         ├── RoutingRulesStore ── filesDir/routing.json          │
+│         ├── SingBoxConfigBuilder ── JSON sing-box               │
+│         └── EngineController ── START / RELOAD / STOP           │
+│                          │                                      │
+│                          ▼                                      │
+│  SingBoxService : VpnService, PlatformInterface                 │
+│    ├── TUN 172.19.0.1/30, gvisor, DNS hijack                    │
+│    ├── endpoint tunnel_home ── AmneziaWG                         │
+│    ├── endpoint tunnel_work ── AmneziaWG                         │
+│    └── route rules → endpoint | direct | block                  │
+│                                                                 │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+## Компоненты
+
+| Класс | Ответственность |
+|---|---|
+| `SingBoxService` | Единственный `VpnService`. Создаёт TUN, поднимает `CommandServer`, реализует `PlatformInterface` (DNS, интерфейсы, владелец соединения), держит foreground-уведомление. |
+| `SingBoxBackend` | Реализация `Backend`. Хранит активные туннели, пересобирает конфиг при каждом изменении, уведомляет UI о статусе. |
+| `SingBoxConfigBuilder` | Преобразует `Config` + `RoutingSettings` в JSON sing-box: inbounds, endpoints, DNS, route rules. |
+| `RoutingRules` | Модель правил (`APP`, `DOMAIN`, `IP`) и JSON-хранилище `routing.json`. |
+| `EngineController` | Фасад над сервисом: пишет `engine/config.json` и отправляет action через `startForegroundService`. |
+| `Application` | Инициализирует `Libbox.setup(...)`, выбирает `SingBoxBackend`, применяет тему. |
+| `RoutingActivity` | UI правил: список, добавление, удаление, выбор маршрута по умолчанию, выбор приложения. |
+
+## Поток запуска
+
+1. UI вызывает `Backend.setState(tunnel, UP, config)`.
+2. `SingBoxBackend` добавляет конфиг в `active` и вызывает `applyConfig()`.
+3. `SingBoxConfigBuilder.build()` собирает JSON.
+4. `EngineController.start()` пишет `filesDir/engine/config.json` и отправляет
+   `ACTION_START` в `SingBoxService`.
+5. Сервис на отдельном потоке `singbox-engine` создаёт `CommandServer`, TUN и запускает ядро.
+6. При изменении набора туннелей или правил приходит `ACTION_RELOAD`; сервис закрывает
+   старый `CommandServer` и поднимает новый с тем же TUN.
+
+Остановка последнего туннеля отправляет `ACTION_STOP`: сервис закрывает TUN, снимает
+VPN-интерфейс и вызывает `stopSelf()`.
+
+## Генерация конфига
+
+### TUN
+
+```json
+{
+  "type": "tun",
+  "tag": "tun-in",
+  "address": ["172.19.0.1/30"],
+  "mtu": 1500,
+  "auto_route": true,
+  "strict_route": false,
+  "stack": "gvisor",
+  "dns_mode": "hijack"
+}
+```
+
+Если ни один активный профиль не содержит IPv6-адреса, IPv6 не добавляется в TUN и
+эндпоинты, а весь IPv6-трафик отклоняется правилом `ip_version: 6 → reject`. Это убирает
+ошибку `missing IPv6 local address` для IPv4-only конфигов.
+
+### Эндпоинты
+
+Каждый активный туннель — объект `type: "wireguard"` в массиве `endpoints`:
+
+- адреса, private key, MTU, listen port;
+- peer: address, port, public key, PSK, allowed_ips, keepalive;
+- параметры AmneziaWG: `jc/jmin/jmax`, `s1–s4`, `h1–h4`, `i1–i5`;
+- тайминги 3.x: `rekey_after_time`, `rekey_timeout`, `reject_after_time`,
+  `keepalive_timeout`, `max_handshake_attempts`.
+
+### Маршруты
+
+Порядок правил в `route.rules`:
+
+1. `{"action": "sniff"}` — чтобы доменные правила видели TLS/HTTP/QUIC.
+2. `ip_version: 6 → reject`, если IPv6 не поддерживается.
+3. Пользовательские правила в порядке добавления.
+4. Автоматические правила из `IncludedApplications` / `ExcludedApplications`.
+
+Действие правила — `route` с `outbound` (тег туннеля, `direct`) или `reject` для `block`.
+
+### DNS
+
+```json
+{
+  "type": "https",
+  "tag": "dns-remote",
+  "server": "1.1.1.1",
+  "detour": "tunnel_home"
+}
+```
+
+`detour` добавляется, только если маршрут по умолчанию — туннель. Иначе DNS идёт напрямую.
+
+## Маршрут по умолчанию
+
+- один туннель и нет правил → final = этот туннель;
+- несколько туннелей и нет правил → final = `direct`;
+- иначе → выбранное значение, если такой туннель активен, иначе `direct`.
+
+Такое поведение защищает от ситуации «включил два туннеля — пропал интернет», когда первый
+сервер недоступен.
+
+## Потоки и синхронизация
+
+- `SingBoxBackend` синхронизирован (`@Synchronized`): UI может менять состояние из корутин.
+- `SingBoxService` выполняет запуск/перезапуск ядра в однопоточном
+  `Executor("singbox-engine")`, поэтому быстрые переключения не гоняются.
+- Статус в UI отправляется через `Handler(Looper.getMainLooper())` с небольшой задержкой и
+  повторными попытками, пока сервис не сообщит о запуске, — иначе после перезапуска
+  приложения туннели могли навсегда остаться в состоянии «Подключение…».
+- Сетевые изменения (Wi-Fi ↔ LTE) приходят через `ConnectivityManager.NetworkCallback`
+  в отдельный `HandlerThread`.
+
+## Хранение данных
+
+| Путь | Назначение |
+|---|---|
+| `filesDir/engine/config.json` | Последний конфиг sing-box. |
+| `filesDir/routing.json` | Правила и маршрут по умолчанию. |
+| стандартное хранилище туннелей | `.conf`-файлы и метаданные AmneziaWG. |
+
+Ключи и правила не покидают устройство.
+
+## Ограничения реализации
+
+- `getStatistics()` и `getLastHandshake()` пока возвращают пустые значения; статус
+  «Connected» — это факт запуска ядра.
+- `getConnectionOwnerUid` на части прошивок бросает `SecurityException`; в этом случае
+  package-правила не применяются.
+- Android не разрешает одновременно `include_package` и `exclude_package`; билдер выбирает
+  один из режимов.
+- Доменные правила требуют SNI/Host; «голый» IP определяется только IP-правилами.

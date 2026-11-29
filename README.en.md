@@ -35,22 +35,18 @@ which endpoint a package, domain or subnet uses.
 - **Default route** — `Direct`, `Block` or any active tunnel.
 - **AmneziaWG 1.x–3.x** — `Jc/Jmin/Jmax`, `S1–S4`, `H1–H4`, `I1–I5`, padding and 3.x timings
   are passed to the engine as-is.
-- **Redesigned UI** — tunnel cards, detail hero, add-tunnel sheet, system/light/dark theme.
+- **Redesigned UI** — tunnel cards, detail hero, add-tunnel sheet, system/light/dark theme, and system/English/Russian language.
 - **No root, no analytics** — keys and rules stay on the device.
 
 ## Screenshots
 
-| Main (light) | Main (dark) |
-|:---:|:---:|
-| ![Light](docs/screens/main-light.png) | ![Dark](docs/screens/main-dark.png) |
+| Main (light) | Main (dark) | Routing |
+|:---:|:---:|:---:|
+| <img src="docs/screens/main-light.png" width="300" alt="Light theme" /> | <img src="docs/screens/main-dark.png" width="300" alt="Dark theme" /> | <img src="docs/screens/routing.png" width="300" alt="Routing" /> |
 
-| Routing | Tunnel detail |
+| Tunnel detail | Add tunnel |
 |:---:|:---:|
-| ![Routing](docs/screens/routing.png) | ![Detail](docs/screens/tunnel-detail.png) |
-
-| Add tunnel |
-|:---:|
-| ![Add tunnel](docs/screens/add-tunnel.png) |
+| <img src="docs/screens/tunnel-detail.png" width="300" alt="Tunnel detail" /> | <img src="docs/screens/add-tunnel.png" width="300" alt="Add tunnel" /> |
 
 ## Install
 

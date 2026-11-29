@@ -28,9 +28,26 @@ object EngineController {
 
     fun start(context: Context, config: String) {
         val dir = File(context.filesDir, "engine").apply { mkdirs() }
-        File(dir, CONFIG_FILE).writeText(config)
+        writeAtomically(File(dir, CONFIG_FILE), config)
         lastError = null
         send(context, ACTION_START)
+    }
+
+    /**
+     * The service reads the config on its own worker thread while this method may be writing the
+     * next revision, and the process can be killed mid-write. Writing in place produced truncated
+     * or doubled JSON ("invalid character after top-level value"), which left the engine dead and
+     * the UI stuck on "Connecting". Write a sibling file and rename it so readers only ever see a
+     * complete config.
+     */
+    private fun writeAtomically(file: File, content: String) {
+        val temp = File(file.parentFile, "${file.name}.tmp")
+        temp.writeText(content)
+        if (temp.renameTo(file)) return
+        // renameTo does not replace an existing file on every filesystem.
+        if (file.delete() && temp.renameTo(file)) return
+        file.writeText(content)
+        temp.delete()
     }
 
     fun reload(context: Context) = send(context, ACTION_RELOAD)

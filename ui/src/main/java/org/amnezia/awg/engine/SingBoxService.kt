@@ -138,7 +138,7 @@ class SingBoxService : VpnService(), PlatformInterface, CommandServerHandler {
                 updateNotification(getString(R.string.app_name))
             } catch (e: Throwable) {
                 EngineController.onError(e)
-                updateNotification("Ошибка: ${e.message ?: e.javaClass.simpleName}")
+                updateNotification(getString(R.string.engine_error, e.message ?: e.javaClass.simpleName))
                 stopSelfSafely()
             }
         }

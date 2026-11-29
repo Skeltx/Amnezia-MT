@@ -106,7 +106,10 @@ class SingBoxBackend(private val context: android.content.Context) : Backend {
         mainHandler.postDelayed({
             if (connected) {
                 if (!EngineController.running) {
+                    // Give the service a few seconds to come up, then fall back to "disconnected"
+                    // instead of leaving the card on "Connecting" forever.
                     if (attempt < 20) notifyStatus(true, attempt + 1)
+                    else statusCallback?.onStatusChanged(false)
                     return@postDelayed
                 }
                 statusCallback?.onStatusChanged(true)

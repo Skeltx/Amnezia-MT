@@ -12,6 +12,7 @@ import android.os.StrictMode.ThreadPolicy
 import android.os.StrictMode.VmPolicy
 import android.util.Log
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
@@ -77,6 +78,22 @@ class Application : android.app.Application() {
         }
     }
 
+    /**
+     * Applies the in-app language. "system" clears the override so the app follows the device
+     * locale again. AppCompat keeps the value in memory, so it has to be restored on every
+     * process start from our DataStore.
+     */
+    private fun applyLanguage(tag: String) {
+        val locales = if (tag == "system" || tag.isEmpty()) {
+            LocaleListCompat.getEmptyLocaleList()
+        } else {
+            LocaleListCompat.forLanguageTags(tag)
+        }
+        if (AppCompatDelegate.getApplicationLocales().toLanguageTags() != locales.toLanguageTags()) {
+            AppCompatDelegate.setApplicationLocales(locales)
+        }
+    }
+
     private fun determineBackend(): Backend = SingBoxBackend(applicationContext)
 
     /**
@@ -105,8 +122,12 @@ class Application : android.app.Application() {
         rootShell = RootShell(applicationContext)
         toolsInstaller = ToolsInstaller(applicationContext, rootShell)
         preferencesDataStore = PreferenceDataStoreFactory.create { applicationContext.preferencesDataStoreFile("settings") }
-        runBlocking { applyThemeMode(UserKnobs.themeMode.first()) }
+        runBlocking {
+            applyThemeMode(UserKnobs.themeMode.first())
+            applyLanguage(UserKnobs.language.first())
+        }
         UserKnobs.themeMode.onEach { applyThemeMode(it) }.launchIn(coroutineScope)
+        UserKnobs.language.onEach { applyLanguage(it) }.launchIn(coroutineScope)
         tunnelManager = TunnelManager(FileConfigStore(applicationContext))
         tunnelManager.onCreate()
 

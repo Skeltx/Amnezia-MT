@@ -296,6 +296,22 @@
     <string name="empty_tunnels_title">Туннелей пока нет</string>
     <string name="empty_tunnels_subtitle">Импортируйте конфигурацию или создайте новый туннель.</string>
     <string name="theme_title">Тема</string>
+    <string name="language_title">Язык</string>
+    <string name="engine_error">Ошибка: %1$s</string>
+
+    <!-- Авто-туннелирование по домену -->
+    <string name="auto_tunnel_title">Авто-туннелирование</string>
+    <string name="auto_tunnel_on_domain_title">Автоматически включать туннель при открытии домена</string>
+    <string name="auto_tunnel_on_domain_summary_on">При открытии ссылок вида amneziawg://домен будет автоматически включаться соответствующий туннель</string>
+    <string name="auto_tunnel_on_domain_summary_off">Автоматическое включение туннелей отключено</string>
+    <string name="manage_domain_mappings_title">Управление картой доменов</string>
+    <string name="manage_domain_mappings_summary">Настроить соответствие доменов туннелям (файл tunnel_map.json)</string>
+    <!-- Deep link -->
+    <string name="deeplink_vpn_permission_required">Без разрешения VPN туннель не включить</string>
+    <string name="deeplink_no_mapping">Для домена %1$s туннель не настроен</string>
+    <string name="deeplink_tunnel_not_found">Туннель %1$s не найден</string>
+    <string name="deeplink_error">Ошибка: %1$s</string>
+    <string name="deeplink_tunnel_enabled">Туннель %1$s включён</string>
 
     <!-- Параметры AmneziaWG -->
     <string name="junk_packet_count">Количество junk-пакетов</string>

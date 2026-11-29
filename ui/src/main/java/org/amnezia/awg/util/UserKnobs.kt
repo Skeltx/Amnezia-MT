@@ -59,6 +59,18 @@ object UserKnobs {
         }
     }
 
+    private val LANGUAGE = stringPreferencesKey("language")
+    val language: Flow<String>
+        get() = Application.getPreferencesDataStore().data.map {
+            it[LANGUAGE] ?: "system"
+        }
+
+    suspend fun setLanguage(tag: String) {
+        Application.getPreferencesDataStore().edit {
+            it[LANGUAGE] = tag
+        }
+    }
+
     private val ALLOW_REMOTE_CONTROL_INTENTS = booleanPreferencesKey("allow_remote_control_intents")
     val allowRemoteControlIntents: Flow<Boolean>
         get() = Application.getPreferencesDataStore().data.map {

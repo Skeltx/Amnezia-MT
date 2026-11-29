@@ -104,6 +104,8 @@
     <string name="dark_theme_summary_on">Currently using dark (night) theme</string>
     <string name="dark_theme_title">Use dark theme</string>
     <string name="theme_title">Theme</string>
+    <string name="language_title">Language</string>
+    <string name="engine_error">Error: %1$s</string>
     <string name="delete">Delete</string>
     <string name="tv_delete">Select tunnel to delete</string>
     <string name="tv_select_a_storage_drive">Select a storage drive</string>
@@ -275,18 +277,18 @@
     <string name="tunnel_status_connecting">Connecting…</string>
 
     <!-- Auto tunnel on domain open -->
-    <string name="auto_tunnel_title">Авто-туннелирование</string>
-    <string name="auto_tunnel_on_domain_title">Автоматически включать туннель при открытии домена</string>
-    <string name="auto_tunnel_on_domain_summary_on">При открытии ссылок вида amneziawg://домен будет автоматически включаться соответствующий туннель</string>
-    <string name="auto_tunnel_on_domain_summary_off">Автоматическое включение туннелей отключено</string>
-    <string name="manage_domain_mappings_title">Управление картой доменов</string>
-    <string name="manage_domain_mappings_summary">Настроить соответствие доменов туннелям (файл tunnel_map.json)</string>
+    <string name="auto_tunnel_title">Auto tunneling</string>
+    <string name="auto_tunnel_on_domain_title">Enable a tunnel automatically when a domain opens</string>
+    <string name="auto_tunnel_on_domain_summary_on">Opening an amneziawg:// link with a domain enables the matching tunnel automatically</string>
+    <string name="auto_tunnel_on_domain_summary_off">Automatic tunnel activation is disabled</string>
+    <string name="manage_domain_mappings_title">Manage domain map</string>
+    <string name="manage_domain_mappings_summary">Set up domain-to-tunnel mappings (tunnel_map.json)</string>
     <!-- Deep link auto tunnel -->
-    <string name="deeplink_vpn_permission_required">Без разрешения VPN туннель не включить</string>
-    <string name="deeplink_no_mapping">Для домена %1$s туннель не настроен</string>
-    <string name="deeplink_tunnel_not_found">Туннель %1$s не найден</string>
-    <string name="deeplink_error">Ошибка: %1$s</string>
-    <string name="deeplink_tunnel_enabled">Туннель %1$s включён</string>
+    <string name="deeplink_vpn_permission_required">A tunnel cannot be enabled without VPN permission</string>
+    <string name="deeplink_no_mapping">No tunnel is configured for domain %1$s</string>
+    <string name="deeplink_tunnel_not_found">Tunnel %1$s not found</string>
+    <string name="deeplink_error">Error: %1$s</string>
+    <string name="deeplink_tunnel_enabled">Tunnel %1$s enabled</string>
     <!-- Split tunnelling / routing -->
     <string name="routing">Routing</string>
     <string name="routing_default">Default route</string>

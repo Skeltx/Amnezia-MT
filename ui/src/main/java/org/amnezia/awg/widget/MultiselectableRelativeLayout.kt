@@ -28,8 +28,8 @@ class MultiselectableRelativeLayout @JvmOverloads constructor(
     }
 
     fun setMultiSelected(on: Boolean) {
-        if (!multiselected) {
-            multiselected = true
+        if (multiselected != on) {
+            multiselected = on
             refreshDrawableState()
         }
         isActivated = on

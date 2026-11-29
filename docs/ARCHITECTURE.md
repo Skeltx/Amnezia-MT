@@ -143,7 +143,7 @@ VPN-интерфейс и вызывает `stopSelf()`.
 ## Ограничения реализации
 
 - `getStatistics()` и `getLastHandshake()` пока возвращают пустые значения; статус
-  «Connected» — это факт запуска ядра.
+  «Подключено» — это факт запуска ядра.
 - `getConnectionOwnerUid` на части прошивок бросает `SecurityException`; в этом случае
   package-правила не применяются.
 - Android не разрешает одновременно `include_package` и `exclude_package`; билдер выбирает

@@ -1,0 +1,28 @@
+{
+  "themes": [
+    {
+      "id": "sunset",
+      "name": "Sunset",
+      "author": "Amnezia MT",
+      "seed": "#FF7043"
+    },
+    {
+      "id": "sakura",
+      "name": "Sakura",
+      "author": "Amnezia MT",
+      "seed": "#EC4899"
+    },
+    {
+      "id": "forest",
+      "name": "Forest",
+      "author": "Amnezia MT",
+      "seed": "#2E7D32"
+    },
+    {
+      "id": "nord",
+      "name": "Nord",
+      "author": "Amnezia MT",
+      "seed": "#5E81AC"
+    }
+  ]
+}

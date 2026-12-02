@@ -95,35 +95,50 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Заметки к релизу
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+        id: notes
+        run: |
+          VERSION="$(grep -m1 '^amneziawgVersionName=' gradle.properties | cut -d= -f2)"
+          PREV="$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)"
+          if [ -n "$PREV" ]; then RANGE="$PREV..HEAD"; else RANGE="HEAD"; fi
+          CHANGES="$(git log --no-merges --pretty=format:'- %s' $RANGE | grep -v -E '^- (docs|ci|chore):' || true)"
+          if [ -z "$CHANGES" ]; then CHANGES='- плановое обновление сборки'; fi
+          {
+            echo '**Что изменилось**'
+            echo "$CHANGES"
+            echo
+            echo '**Возможности**'
+            echo '- несколько AmneziaWG-туннелей одновременно;'
+            echo '- маршрутизация по приложению, домену и IP/CIDR;'
+            echo '- AmneziaWG 1.x, 2.0 и 3.x;'
+            echo '- светлая, тёмная и системная тема;'
+            echo '- интерфейс на русском и английском языках.'
+            echo
+            echo '**Файлы**'
+            echo '- `ui-release.apk` — release-сборка с R8, подписана стабильным ключом для обновления поверх;'
+            echo '- `ui-debug.apk` — debug-сборка для отладки.'
+            echo
+            echo '**Установка**'
+            echo '1. Скачайте `ui-release.apk`.'
+            echo '2. Разрешите установку из неизвестных источников.'
+            echo '3. При первом запуске разрешите создание VPN-подключения.'
+            echo
+            echo '> Если установлена версия v31–v33, удалите её один раз: подпись изменилась.'
+            echo '> Начиная с v34 обновления ставятся поверх.'
+            echo
+            echo 'Документация: [маршрутизация](https://github.com/Skeltx/AmneziaWG-Fork/blob/master/docs/ROUTING.md),'
+            echo '[сборка](https://github.com/Skeltx/AmneziaWG-Fork/blob/master/docs/DEVELOPMENT.md).'
+          } > release-notes.md
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
       - name: Публикация GitHub Release
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
-          name: Amnezia MT v${{ github.run_number }}
-          body: |
-            Автоматическая сборка из ветки `master`.
-
-            **Возможности**
-            - несколько AmneziaWG-туннелей одновременно;
-            - маршрутизация по приложению, домену и IP/CIDR;
-            - AmneziaWG 1.x, 2.0 и 3.x;
-            - светлая, тёмная и системная тема.
-
-            **Файлы**
-            - `ui-release.apk` — release-сборка с R8, подписана стабильным ключом для обновления поверх;
-            - `ui-debug.apk` — debug-сборка для отладки.
-
-            **Установка**
-            1. Скачайте `ui-release.apk`.
-            2. Разрешите установку из неизвестных источников.
-            3. При первом запуске разрешите создание VPN-подключения.
-
-            > Если установлена версия v31–v33, удалите её один раз: подпись изменилась.
-            > Начиная с v34 обновления ставятся поверх.
-
-            Документация: [маршрутизация](https://github.com/Skeltx/AmneziaWG-Fork/blob/master/docs/ROUTING.md),
-            [сборка](https://github.com/Skeltx/AmneziaWG-Fork/blob/master/docs/DEVELOPMENT.md).
+          name: "Amnezia MT ${{ steps.notes.outputs.version }} · сборка ${{ github.run_number }}"
+          body_path: release-notes.md
           files: |
             ui/build/outputs/apk/debug/*.apk
             ui/build/outputs/apk/release/ui-release.apk

@@ -49,6 +49,9 @@ class MainActivity : BaseActivity(), FragmentManager.OnBackStackChangedListener 
     override fun onBackStackChanged() {
         val backStackEntries = supportFragmentManager.backStackEntryCount
         backPressedCallback?.isEnabled = backStackEntries >= 1
+        // The placeholder lives under the detail pane, so hide it as soon as a fragment is shown.
+        findViewById<View?>(R.id.detail_placeholder)?.visibility =
+            if (isTwoPaneLayout && backStackEntries == 0) View.VISIBLE else View.GONE
         if (actionBar == null) return
         // Do not show the home menu when the two-pane layout is at the detail view (see above).
         val minBackStackEntries = if (isTwoPaneLayout) 2 else 1

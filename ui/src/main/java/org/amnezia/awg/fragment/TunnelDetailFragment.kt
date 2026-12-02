@@ -60,6 +60,7 @@ class TunnelDetailFragment : BaseFragment(), MenuProvider {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         requireActivity().addMenuProvider(this, viewLifecycleOwner, Lifecycle.State.RESUMED)
+        clampContentWidth(view)
     }
 
     override fun onDestroyView() {

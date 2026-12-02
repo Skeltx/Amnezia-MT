@@ -55,7 +55,16 @@ class VersionPreference(context: Context, attrs: AttributeSet?) : Preference(con
             versionSummary = getContext().getString(R.string.version_summary_checking, getBackendPrettyName(context, backend).lowercase())
             notifyChanged()
             versionSummary = try {
-                getContext().getString(R.string.version_summary, getBackendPrettyName(context, backend), withContext(Dispatchers.IO) { backend.version })
+                val prettyName = getBackendPrettyName(context, backend)
+                val backendVersion = withContext(Dispatchers.IO) { backend.version }
+                // sing-box reports its version as "sing-box-lx 1.14.4-lx.37"; strip the name the
+                // format string already prints so the summary does not repeat it.
+                val versionText = if (backendVersion.startsWith(prettyName, ignoreCase = true)) {
+                    backendVersion.substring(prettyName.length).trimStart(' ', '-', ':')
+                } else {
+                    backendVersion
+                }
+                getContext().getString(R.string.version_summary, prettyName, versionText)
             } catch (_: Throwable) {
                 getContext().getString(R.string.version_summary_unknown, getBackendPrettyName(context, backend).lowercase())
             }

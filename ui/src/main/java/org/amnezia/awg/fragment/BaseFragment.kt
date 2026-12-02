@@ -110,6 +110,21 @@ abstract class BaseFragment : Fragment(), OnSelectedTunnelChangedListener {
     /** Called after a tunnel toggle has been applied, for fragments that show aggregate state. */
     protected open fun onTunnelStateChanged() = Unit
 
+    /**
+     * On tablets the detail pane is wide enough for a text field to stretch across 1000dp+,
+     * which looks broken. Keep the content in a readable column instead of a full-width form.
+     */
+    protected fun clampContentWidth(view: View, maxWidthDp: Int = 760) {
+        if (resources.configuration.smallestScreenWidthDp < 600) return
+        val maxWidth = (maxWidthDp * resources.displayMetrics.density).toInt()
+        view.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            val horizontalPadding = ((v.width - maxWidth) / 2).coerceAtLeast(0)
+            if (v.paddingLeft != horizontalPadding || v.paddingRight != horizontalPadding) {
+                v.setPadding(horizontalPadding, v.paddingTop, horizontalPadding, v.paddingBottom)
+            }
+        }
+    }
+
     companion object {
         private const val TAG = "AmneziaWG/BaseFragment"
     }

@@ -166,7 +166,7 @@
     <string name="latest_handshake_ago">%s назад</string>
     <string name="listen_port">Порт</string>
     <string name="log_export_error">Не удалось экспортировать журнал: %s</string>
-    <string name="log_export_subject">Файл журнала AmneziaWG Android</string>
+    <string name="log_export_subject">Файл журнала Amnezia MT</string>
     <string name="log_export_success">Сохранено в “%s”</string>
     <string name="log_export_title">Экспорт журнала в файл</string>
     <string name="log_saver_activity_label">Сохранить журнал</string>
@@ -258,7 +258,7 @@
     <string name="version_summary">Бэкенд: %1$s %2$s</string>
     <string name="version_summary_checking">Проверка версии бэкэнда %s</string>
     <string name="version_summary_unknown">Неизвестная версия %s</string>
-    <string name="version_title">AmneziaWG для Android v%s</string>
+    <string name="version_title">Amnezia MT v%s</string>
     <string name="vpn_not_authorized_error">Сервис VPN не авторизован пользователем</string>
     <string name="vpn_start_error">Не удалось запустить службу Android VPN</string>
     <string name="zip_export_error">Не удалось экспортировать туннели: %s</string>
@@ -339,4 +339,5 @@
     <string name="max_handshake_attempts">Макс. попыток handshake</string>
     <string name="random_trailers">Случайные trailers</string>
     <string name="disable_cookies">Отключить cookies</string>
+    <string name="detail_placeholder">Выберите туннель, чтобы увидеть детали</string>
 </resources>

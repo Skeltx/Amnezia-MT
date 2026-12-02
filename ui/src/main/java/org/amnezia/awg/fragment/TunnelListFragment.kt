@@ -203,7 +203,17 @@ class TunnelListFragment : BaseFragment() {
         super.onViewStateRestored(savedInstanceState)
         binding ?: return
         binding!!.fragment = this
-        lifecycleScope.launch { binding!!.tunnels = Application.getTunnelManager().getTunnels() }
+        lifecycleScope.launch {
+            val tunnels = Application.getTunnelManager().getTunnels()
+            binding!!.tunnels = tunnels
+            // On tablets the list lives next to an empty detail pane, so open the first tunnel
+            // instead of leaving half of the screen unused.
+            if (resources.configuration.smallestScreenWidthDp >= 600 &&
+                selectedTunnel == null && tunnels.isNotEmpty()
+            ) {
+                selectedTunnel = tunnels[0]
+            }
+        }
         binding!!.rowConfigurationHandler = object : RowConfigurationHandler<TunnelListItemBinding, ObservableTunnel> {
             override fun onConfigureRow(binding: TunnelListItemBinding, item: ObservableTunnel, position: Int) {
                 binding.fragment = this@TunnelListFragment

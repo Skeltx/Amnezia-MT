@@ -144,7 +144,7 @@
     <string name="latest_handshake_ago">%s ago</string>
     <string name="listen_port">Listen port</string>
     <string name="log_export_error">Unable to export log: %s</string>
-    <string name="log_export_subject">AmneziaWG Android Log File</string>
+    <string name="log_export_subject">Amnezia MT log</string>
     <string name="log_export_success">Saved to “%s”</string>
     <string name="log_export_title">Export log file</string>
     <string name="log_saver_activity_label">Save log</string>
@@ -261,7 +261,7 @@
     <string name="version_summary">%1$s backend %2$s</string>
     <string name="version_summary_checking">Checking %s backend version</string>
     <string name="version_summary_unknown">Unknown %s version</string>
-    <string name="version_title">AmneziaWG for Android v%s</string>
+    <string name="version_title">Amnezia MT v%s</string>
     <string name="vpn_not_authorized_error">VPN service not authorized by user</string>
     <string name="vpn_start_error">Unable to start Android VPN service</string>
     <string name="zip_export_error">Unable to export tunnels: %s</string>
@@ -312,4 +312,5 @@
     <string name="add_tunnel_sheet_subtitle">Import a configuration or create an empty tunnel.</string>
     <string name="empty_tunnels_title">No tunnels yet</string>
     <string name="empty_tunnels_subtitle">Import a config or create one to get started.</string>
+    <string name="detail_placeholder">Select a tunnel to see its details</string>
 </resources>

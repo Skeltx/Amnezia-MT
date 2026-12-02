@@ -41,6 +41,15 @@ Amnezia MT — форк AmneziaWG для Android. Вместо одного пр
 | `Application` | Инициализирует `Libbox.setup(...)`, выбирает `SingBoxBackend`, применяет тему. |
 | `RoutingActivity` | UI правил: список, добавление, удаление, выбор маршрута по умолчанию, выбор приложения. |
 
+## Планшетная вёрстка
+
+На устройствах с `smallestScreenWidthDp >= 600` используется `layout-sw600dp`: главный экран
+становится двухпанельным (`list_fragment` + `detail_container`), а экраны настроек и
+маршрутизации получают колонку с ограничением ширины (`layout_constraintWidth_max`).
+`TunnelListFragment` сам выбирает первый туннель, чтобы правая панель не пустовала;
+`BaseFragment.clampContentWidth()` дополнительно ограничивает ширину деталей и редактора,
+чтобы текстовые поля не растягивались на весь экран планшета.
+
 ## Поток запуска
 
 1. UI вызывает `Backend.setState(tunnel, UP, config)`.

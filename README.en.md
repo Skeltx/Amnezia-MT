@@ -15,6 +15,7 @@ and per-app, per-domain and per-IP routing.**
 [Download APK](https://github.com/Skeltx/AmneziaWG-Fork/releases/latest) ·
 [Routing](docs/ROUTING.md) ·
 [Architecture](docs/ARCHITECTURE.md) ·
+[Releases](docs/RELEASES.md) ·
 [Русский](README.md)
 
 </div>
@@ -37,6 +38,8 @@ which endpoint a package, domain or subnet uses.
   are passed to the engine as-is.
 - **Redesigned UI** — tunnel cards, detail hero, add-tunnel sheet, system/light/dark theme, and system/English/Russian language.
 - **No root, no analytics** — keys and rules stay on the device.
+- **Tablets** — a two-pane master/detail layout in portrait and landscape, with forms capped
+  at a readable width.
 
 ## Screenshots
 
@@ -44,9 +47,9 @@ which endpoint a package, domain or subnet uses.
 |:---:|:---:|:---:|
 | <img src="docs/screens/main-light.png" width="300" alt="Light theme" /> | <img src="docs/screens/main-dark.png" width="300" alt="Dark theme" /> | <img src="docs/screens/routing.png" width="300" alt="Routing" /> |
 
-| Tunnel detail | Add tunnel |
-|:---:|:---:|
-| <img src="docs/screens/tunnel-detail.png" width="300" alt="Tunnel detail" /> | <img src="docs/screens/add-tunnel.png" width="300" alt="Add tunnel" /> |
+| Tunnel detail | Add tunnel | Tablet |
+|:---:|:---:|:---:|
+| <img src="docs/screens/tunnel-detail.png" width="300" alt="Tunnel detail" /> | <img src="docs/screens/add-tunnel.png" width="300" alt="Add tunnel" /> | <img src="docs/screens/tablet.png" width="300" alt="Tablet" /> |
 
 ## Install
 

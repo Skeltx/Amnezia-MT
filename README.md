@@ -17,6 +17,7 @@
 [Маршрутизация](docs/ROUTING.md) ·
 [Архитектура](docs/ARCHITECTURE.md) ·
 [Сборка](docs/DEVELOPMENT.md) ·
+[Релизы](docs/RELEASES.md) ·
 [English](README.en.md)
 
 </div>
@@ -41,6 +42,7 @@ AmneziaWG/WireGuard-эндпоинтов**, а правила решают, ку
 | 🔐 **AmneziaWG 1.x–3.x** | `Jc/Jmin/Jmax`, `S1–S4`, `H1–H4`, `I1–I5`, padding и тайминги 3.x передаются в ядро как есть. |
 | 🎨 **Новый интерфейс** | Карточки туннелей, экран деталей, выбор темы (системная / светлая / тёмная) и языка (системный / русский / английский). |
 | 🚫 **Без root и без аналитики** | Обычный `VpnService`, все ключи и правила хранятся только на устройстве. |
+| 🖥 **Планшеты** | Две панели (список и детали) в портретной и альбомной ориентации, ширина форм ограничена для читаемости. |
 
 ## Скриншоты
 
@@ -48,9 +50,9 @@ AmneziaWG/WireGuard-эндпоинтов**, а правила решают, ку
 |:---:|:---:|:---:|
 | <img src="docs/screens/main-light.png" width="300" alt="Светлая тема" /> | <img src="docs/screens/main-dark.png" width="300" alt="Тёмная тема" /> | <img src="docs/screens/routing.png" width="300" alt="Маршрутизация" /> |
 
-| Детали туннеля | Добавление туннеля |
-|:---:|:---:|
-| <img src="docs/screens/tunnel-detail.png" width="300" alt="Детали туннеля" /> | <img src="docs/screens/add-tunnel.png" width="300" alt="Добавление туннеля" /> |
+| Детали туннеля | Добавление туннеля | Планшет |
+|:---:|:---:|:---:|
+| <img src="docs/screens/tunnel-detail.png" width="300" alt="Детали туннеля" /> | <img src="docs/screens/add-tunnel.png" width="300" alt="Добавление туннеля" /> | <img src="docs/screens/tablet.png" width="300" alt="Планшет" /> |
 
 ## Установка
 

@@ -111,6 +111,7 @@ jobs:
             echo '**Возможности**'
             echo '- несколько AmneziaWG-туннелей одновременно;'
             echo '- маршрутизация по приложению, домену и IP/CIDR;'
+            echo '- плагины правил с GitHub (например, Russian Domens);'
             echo '- проверка соединения и счётчики трафика по каждому туннелю;'
             echo '- AmneziaWG 1.x, 2.0 и 3.x;'
             echo '- 8 цветовых схем, динамические цвета Material You и загрузка тем с GitHub;'
@@ -131,6 +132,7 @@ jobs:
             echo '> Начиная с v34 обновления ставятся поверх.'
             echo
             echo 'Документация: [маршрутизация](https://github.com/Skeltx/Amnezia-MT/blob/master/docs/ROUTING.md),'
+            echo '[плагины](https://github.com/Skeltx/Amnezia-MT/blob/master/docs/PLUGINS.md),'
             echo '[темы](https://github.com/Skeltx/Amnezia-MT/blob/master/docs/THEMES.md),'
             echo '[сборка](https://github.com/Skeltx/Amnezia-MT/blob/master/docs/DEVELOPMENT.md).'
           } > release-notes.md

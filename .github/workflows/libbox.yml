@@ -1,0 +1,107 @@
+name: libbox (with clash_api)
+
+# Собирает libbox.aar из исходников sing-box-lx с тегом with_clash_api.
+# Штатный AAR в релизах sing-box-lx этот тег вырезает, поэтому приложению
+# недоступны счётчики трафика и проверка задержки через Clash API.
+#
+# Запуск: Actions → «libbox (with clash_api)» → Run workflow.
+# Результат: релиз `libbox-<версия>-clash` с файлом libbox.aar.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  LIBBOX_TAG: v1.14.4-lx.37
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Исходники sing-box-lx
+        uses: actions/checkout@v4
+        with:
+          repository: Leadaxe/sing-box-lx
+          ref: ${{ env.LIBBOX_TAG }}
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Версия Go из go.version
+        id: go_pin
+        run: echo "version=$(tr -d '[:space:]' < go.version | sed 's/^go//')" >> "$GITHUB_OUTPUT"
+
+      - name: Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ steps.go_pin.outputs.version }}
+          cache: false
+
+      - name: JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android NDK r28c
+        id: setup-ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r28c
+
+      - name: Включить with_clash_api
+        run: |
+          set -euo pipefail
+          FILE=cmd/internal/build_libbox/main.go
+          grep -n 'with_xhttp", "with_awg"' "$FILE"
+          sed -i 's/"with_xhttp", "with_awg")/"with_xhttp", "with_awg", "with_clash_api")/' "$FILE"
+          grep -n 'with_clash_api' "$FILE"
+
+      - name: Установить gomobile
+        run: |
+          make lib_install
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Собрать libbox.aar
+        env:
+          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+        run: |
+          set -euo pipefail
+          make lib_android
+          ls -lh libbox.aar
+
+      - name: Проверить, что clash_api внутри
+        run: |
+          set -euo pipefail
+          unzip -p libbox.aar jni/arm64-v8a/libbox.so > /tmp/libbox.so
+          if strings /tmp/libbox.so | grep -q 'clash api is not included in this build'; then
+            echo "::error::with_clash_api не попал в сборку"
+            exit 1
+          fi
+          strings /tmp/libbox.so | grep -m3 'clash-server' || true
+          sha256sum libbox.aar | tee libbox.sha256
+
+      - name: Артефакт
+        uses: actions/upload-artifact@v4
+        with:
+          name: libbox-clash
+          path: |
+            libbox.aar
+            libbox.sha256
+
+      - name: Опубликовать релиз
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="libbox-${LIBBOX_TAG#v}-clash"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" libbox.aar libbox.sha256 --clobber
+          else
+            gh release create "$TAG" libbox.aar libbox.sha256 \
+              --title "libbox ${LIBBOX_TAG#v} (with_clash_api)" \
+              --notes "Сборка libbox.aar из sing-box-lx ${LIBBOX_TAG} с тегом with_clash_api — для счётчиков трафика и проверки задержки через Clash API."
+          fi

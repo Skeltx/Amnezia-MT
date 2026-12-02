@@ -128,8 +128,8 @@ jobs:
             echo '> Если установлена версия v31–v33, удалите её один раз: подпись изменилась.'
             echo '> Начиная с v34 обновления ставятся поверх.'
             echo
-            echo 'Документация: [маршрутизация](https://github.com/Skeltx/AmneziaWG-Fork/blob/master/docs/ROUTING.md),'
-            echo '[сборка](https://github.com/Skeltx/AmneziaWG-Fork/blob/master/docs/DEVELOPMENT.md).'
+            echo 'Документация: [маршрутизация](https://github.com/Skeltx/Amnezia-MT/blob/master/docs/ROUTING.md),'
+            echo '[сборка](https://github.com/Skeltx/Amnezia-MT/blob/master/docs/DEVELOPMENT.md).'
           } > release-notes.md
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 

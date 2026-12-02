@@ -16,8 +16,8 @@
 ## Первая сборка
 
 ```bash
-git clone --recurse-submodules https://github.com/Skeltx/AmneziaWG-Fork.git
-cd AmneziaWG-Fork
+git clone --recurse-submodules https://github.com/Skeltx/Amnezia-MT.git
+cd Amnezia-MT
 
 # Linux / macOS
 ./scripts/fetch-libbox.sh

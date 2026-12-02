@@ -7,13 +7,13 @@
 **Android-клиент AmneziaWG с несколькими туннелями одновременно  
 и маршрутизацией по приложениям, доменам и IP-адресам.**
 
-[![Последний релиз](https://img.shields.io/github/v/release/Skeltx/AmneziaWG-Fork?style=flat-square&label=release&color=2ea043)](https://github.com/Skeltx/AmneziaWG-Fork/releases/latest)
-[![CI](https://img.shields.io/github/actions/workflow/status/Skeltx/AmneziaWG-Fork/ci.yml?branch=master&style=flat-square&label=CI)](https://github.com/Skeltx/AmneziaWG-Fork/actions/workflows/ci.yml)
+[![Последний релиз](https://img.shields.io/github/v/release/Skeltx/Amnezia-MT?style=flat-square&label=release&color=2ea043)](https://github.com/Skeltx/Amnezia-MT/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/Skeltx/Amnezia-MT/ci.yml?branch=master&style=flat-square&label=CI)](https://github.com/Skeltx/Amnezia-MT/actions/workflows/ci.yml)
 [![Лицензия: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-8957e5?style=flat-square)](LICENSE)
 [![Android 10+](https://img.shields.io/badge/Android-10%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#требования)
 [![AmneziaWG 1.x–3.x](https://img.shields.io/badge/AmneziaWG-1.x%E2%80%933.x-1f6feb?style=flat-square)](https://amnezia.org)
 
-[Скачать APK](https://github.com/Skeltx/AmneziaWG-Fork/releases/latest) ·
+[Скачать APK](https://github.com/Skeltx/Amnezia-MT/releases/latest) ·
 [Маршрутизация](docs/ROUTING.md) ·
 [Архитектура](docs/ARCHITECTURE.md) ·
 [Сборка](docs/DEVELOPMENT.md) ·
@@ -56,7 +56,7 @@ AmneziaWG/WireGuard-эндпоинтов**, а правила решают, ку
 
 ## Установка
 
-1. Скачайте `ui-release.apk` со [страницы релизов](https://github.com/Skeltx/AmneziaWG-Fork/releases/latest).
+1. Скачайте `ui-release.apk` со [страницы релизов](https://github.com/Skeltx/Amnezia-MT/releases/latest).
 2. Разрешите установку из неизвестных источников и откройте APK.
 3. При первом запуске разрешите приложению создать VPN-подключение.
 
@@ -101,8 +101,8 @@ AmneziaWG/WireGuard-эндпоинтов**, а правила решают, ку
 ## Сборка
 
 ```bash
-git clone --recurse-submodules https://github.com/Skeltx/AmneziaWG-Fork.git
-cd AmneziaWG-Fork
+git clone --recurse-submodules https://github.com/Skeltx/Amnezia-MT.git
+cd Amnezia-MT
 
 # Скачать закреплённый libbox.aar (≈120 МБ, в git не хранится)
 ./scripts/fetch-libbox.sh          # Windows: .\scripts\fetch-libbox.ps1

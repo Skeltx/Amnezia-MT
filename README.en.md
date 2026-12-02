@@ -7,12 +7,12 @@
 **Android AmneziaWG client with several simultaneous tunnels  
 and per-app, per-domain and per-IP routing.**
 
-[![Latest release](https://img.shields.io/github/v/release/Skeltx/AmneziaWG-Fork?style=flat-square&label=release&color=2ea043)](https://github.com/Skeltx/AmneziaWG-Fork/releases/latest)
-[![CI](https://img.shields.io/github/actions/workflow/status/Skeltx/AmneziaWG-Fork/ci.yml?branch=master&style=flat-square&label=CI)](https://github.com/Skeltx/AmneziaWG-Fork/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/Skeltx/Amnezia-MT?style=flat-square&label=release&color=2ea043)](https://github.com/Skeltx/Amnezia-MT/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/Skeltx/Amnezia-MT/ci.yml?branch=master&style=flat-square&label=CI)](https://github.com/Skeltx/Amnezia-MT/actions/workflows/ci.yml)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-8957e5?style=flat-square)](LICENSE)
-[![Android 10+](https://img.shields.io/badge/Android-10%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Skeltx/AmneziaWG-Fork#requirements)
+[![Android 10+](https://img.shields.io/badge/Android-10%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Skeltx/Amnezia-MT#requirements)
 
-[Download APK](https://github.com/Skeltx/AmneziaWG-Fork/releases/latest) ·
+[Download APK](https://github.com/Skeltx/Amnezia-MT/releases/latest) ·
 [Routing](docs/ROUTING.md) ·
 [Architecture](docs/ARCHITECTURE.md) ·
 [Releases](docs/RELEASES.md) ·
@@ -53,7 +53,7 @@ which endpoint a package, domain or subnet uses.
 
 ## Install
 
-1. Download `ui-release.apk` from the [latest release](https://github.com/Skeltx/AmneziaWG-Fork/releases/latest).
+1. Download `ui-release.apk` from the [latest release](https://github.com/Skeltx/Amnezia-MT/releases/latest).
 2. Allow installation from unknown sources and open the APK.
 3. Grant the VPN permission on first launch.
 
@@ -84,8 +84,8 @@ See [docs/ROUTING.md](docs/ROUTING.md) for details (in Russian).
 ## Build
 
 ```bash
-git clone --recurse-submodules https://github.com/Skeltx/AmneziaWG-Fork.git
-cd AmneziaWG-Fork
+git clone --recurse-submodules https://github.com/Skeltx/Amnezia-MT.git
+cd Amnezia-MT
 ./scripts/fetch-libbox.sh        # Windows: .\scripts\fetch-libbox.ps1
 ./gradlew :ui:assembleDebug
 ```

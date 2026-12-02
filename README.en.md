@@ -38,10 +38,12 @@ which endpoint a package, domain or subnet uses.
 - **Default route** — `Direct`, `Block` or any active tunnel.
 - **AmneziaWG 1.x–3.x** — `Jc/Jmin/Jmax`, `S1–S4`, `H1–H4`, `I1–I5`, padding and 3.x timings
   are passed to the engine as-is.
+- **Profile badge** — `AWGWarpNN_….conf` files from awgconfig.com show their profile
+  (1.5 / 2.0 / 3.0 / 3.1) as a coloured badge on the tunnel avatar.
 - **Themes** — eight palettes, Material You dynamic colour on Android 12+, custom themes
   loaded from GitHub, plus system/light/dark mode and system/English/Russian language.
-- **Routing plugins** — rule packs from GitHub; “Russian Domens” bypasses the VPN for Russian
-  banks and sites. Nothing is bundled with the APK.
+- **Routing plugins** — rule packs from GitHub; the official catalog is downloaded on first
+  open, and “Russian Domens” bypasses the VPN for Russian banks and sites.
 - **No root, no analytics** — keys and rules stay on the device.
 - **Tablets** — a two-pane master/detail layout in portrait and landscape, with forms capped
   at a readable width.
@@ -90,14 +92,22 @@ Action: tunnel name, **Direct** or **Block**.
 
 See [docs/ROUTING.md](docs/ROUTING.md) for details (in Russian).
 
+## Profile badge
+
+awgconfig.com names files `AWGWarpNN_xxxx.conf`, where characters **8–9** encode the
+AmneziaWG profile. Amnezia MT reads them from the tunnel name and replaces the **M** glyph
+with a coloured badge: `15` → Legacy 1.5 (slate), `20` → 2.0 (green), `30` → 3.0 (violet),
+`31` → 3.1 (blue). For example, `AWGWarp31_k3f9.conf` shows **3.1**, and the detail screen
+reads `AmneziaWG 3.1`. Colours match awgconfig.com; unknown names keep the normal **M** icon.
+
 ## Plugins
 
 **Settings → Routing → Plugins.** A plugin is a JSON rule pack downloaded from GitHub; no
-plugin ships in the APK. Add `owner/repo` or a `plugins.json` link, toggle it on or off, and
-long-press to delete. The official pack
-[Skeltx/amnezia-mt-plugins](https://github.com/Skeltx/amnezia-mt-plugins) contains **Russian
-Domens**, which routes Russian banks, government services and sites directly, outside the VPN.
-Your own routing rules take precedence.
+plugin ships in the APK. On first open the app downloads the official
+[plugins/plugins.json](plugins/plugins.json) catalog, so known plugins are already visible and
+enabled. You can still add `owner/repo` or a `plugins.json` link, toggle a plugin on or off, and
+long-press to delete. The catalog contains **Russian Domens**, which routes Russian banks,
+government services and sites directly, outside the VPN. Your own routing rules take precedence.
 
 See [docs/PLUGINS.md](docs/PLUGINS.md) for the format and limitations (in Russian).
 

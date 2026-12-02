@@ -42,8 +42,9 @@ Amnezia MT — форк AmneziaWG для Android. Вместо одного пр
 | `RoutingActivity` | UI правил: список, добавление, удаление, выбор маршрута по умолчанию, выбор приложения. |
 | `ClashApi` | HTTP-клиент к `experimental.clash_api` на localhost: проверка задержки туннеля и счётчики трафика. |
 | `theme.ThemeRepository` / `ThemeInstaller` / `ThemeApplier` | Встроенные и загруженные с GitHub палитры; seed-цвет применяется через `DynamicColors` (Android 12+). |
-| `plugin.PluginRepository` / `PluginInstaller` | Загруженные с GitHub наборы правил (`files/plugins/*.json`); `enabled` хранится в файле плагина. |
-| `PluginsActivity` | UI плагинов: установка по `owner/repo` или ссылке, переключатели, удаление долгим нажатием. |
+| `plugin.PluginRepository` / `PluginInstaller` | Загруженные с GitHub наборы правил (`files/plugins/*.json`); `enabled` хранится в файле плагина. При первом открытии экрана `PluginInstaller` сам скачивает официальный `plugins/plugins.json` из репозитория проекта. |
+| `PluginsActivity` | UI плагинов: автозагрузка официального каталога, установка по `owner/repo` или ссылке, переключатели, удаление долгим нажатием. |
+| `util.AwgProfile` | Разбирает символы 8–9 имени `AWGWarpNN_…` и задаёт подпись и цвет аватарки профиля (1.5 / 2.0 / 3.0 / 3.1). |
 
 ## Планшетная вёрстка
 
@@ -157,6 +158,7 @@ VPN-интерфейс и вызывает `stopSelf()`.
 | `filesDir/engine/config.json` | Последний конфиг sing-box. |
 | `filesDir/routing.json` | Правила и маршрут по умолчанию. |
 | `filesDir/themes/<id>.json` | Загруженные темы оформления. |
+| `filesDir/plugins/<id>.json` | Установленные плагины маршрутизации. |
 | стандартное хранилище туннелей | `.conf`-файлы и метаданные AmneziaWG. |
 
 Ключи и правила не покидают устройство.

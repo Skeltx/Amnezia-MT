@@ -24,6 +24,10 @@ Amnezia MT умеет менять акцентный цвет интерфей�
 
 ## Загрузка темы с GitHub
 
+Официальный набор тем лежит в проекте: [themes/themes.json](../themes/themes.json). Прямая
+ссылка для установки:
+`https://raw.githubusercontent.com/Skeltx/Amnezia-MT/HEAD/themes/themes.json`.
+
 Кнопка **Добавить с GitHub** принимает:
 
 - ссылку на `themes.json` (`https://example.com/themes.json`);

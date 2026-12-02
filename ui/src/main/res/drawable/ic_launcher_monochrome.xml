@@ -4,17 +4,18 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Themed icon: badge outline plus the M, tinted by the system. -->
+    <!-- Themed icon: the same hollow ring and M, tinted by the system. -->
     <path
         android:fillColor="#00000000"
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="3.5"
+        android:strokeWidth="3.6"
         android:pathData="M20.5,54a33.5,33.5 0 1,0 67,0a33.5,33.5 0 1,0 -67,0z" />
     <path
         android:fillColor="#00000000"
         android:strokeColor="#FFFFFFFF"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:strokeWidth="8"
-        android:pathData="M40.5,71 L40.5,39 L54,55.5 L67.5,39 L67.5,71" />
+        android:strokeWidth="8.5"
+        android:pathData="M40,72 L40,36 L54,55 L68,36 L68,72" />
 </vector>
+

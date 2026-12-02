@@ -55,7 +55,7 @@ class TunnelDetailFragment : BaseFragment(), MenuProvider {
      * handshake completed and data actually flows, unlike the "connected" status which only
      * means the core started.
      */
-    private fun runConnectionCheck() {
+    private fun runConnectionCheck(retries: Int = 1) {
         val binding = binding ?: return
         val tunnel = binding.tunnel ?: return
         if (tunnel.state != Tunnel.State.UP) {
@@ -67,7 +67,14 @@ class TunnelDetailFragment : BaseFragment(), MenuProvider {
         binding.detailConnection.text = getString(R.string.connection_checking)
         binding.detailConnectionCheck.isEnabled = false
         checkJob = lifecycleScope.launch {
-            val delayMs = withContext(Dispatchers.IO) { ClashApi.delay(tag) }
+            var delayMs: Int? = null
+            for (attempt in 0..retries) {
+                // Right after "connected" the WireGuard handshake may still be in flight, so a
+                // single immediate check can report "no response" while traffic already works.
+                if (attempt > 0) delay(2500L * attempt)
+                delayMs = withContext(Dispatchers.IO) { ClashApi.delay(tag) }
+                if (delayMs != null) break
+            }
             val current = binding ?: return@launch
             if (current.tunnel?.name != tunnel.name) return@launch
             current.detailConnection.text = if (delayMs != null) {

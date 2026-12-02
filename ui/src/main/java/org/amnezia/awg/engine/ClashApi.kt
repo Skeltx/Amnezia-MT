@@ -21,17 +21,32 @@ object ClashApi {
     var port: Int = 0
 
     private const val HOST = "127.0.0.1"
-    private const val DEFAULT_TEST_URL = "http://www.gstatic.com/generate_204"
 
-    /** Runs a delay test through [tag]; returns milliseconds or null when it failed. */
-    fun delay(tag: String, timeoutMs: Int = 5000, url: String = DEFAULT_TEST_URL): Int? {
-        val body = get(
-            "/proxies/${encode(tag)}/delay?url=${encode(url)}&timeout=$timeoutMs",
-            timeoutMs + 1500L,
-        ) ?: return null
-        return runCatching {
-            JSONObject(body).optInt("delay", -1).takeIf { it > 0 }
-        }.getOrNull()
+    /**
+     * Endpoints used for the delay test, in order. Only HTTPS URLs are allowed: sing-box
+     * silently replaces plain-HTTP test URLs with its own default.
+     */
+    private val TEST_URLS = listOf(
+        "https://www.gstatic.com/generate_204",
+        "https://cp.cloudflare.com/generate_204",
+    )
+
+    /**
+     * Runs a delay test through [tag]; returns milliseconds or null when every URL failed.
+     * The tunnel may still be handshaking on the first call, so callers retry.
+     */
+    fun delay(tag: String, timeoutMs: Int = 3000, urls: List<String> = TEST_URLS): Int? {
+        for (url in urls) {
+            val body = get(
+                "/proxies/${encode(tag)}/delay?url=${encode(url)}&timeout=$timeoutMs",
+                timeoutMs + 1500L,
+            ) ?: continue
+            val delay = runCatching {
+                JSONObject(body).optInt("delay", -1).takeIf { it > 0 }
+            }.getOrNull()
+            if (delay != null) return delay
+        }
+        return null
     }
 
     /** Total traffic of the whole engine since it started: (rx, tx) in bytes. */

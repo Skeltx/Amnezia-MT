@@ -18,6 +18,7 @@ import org.amnezia.awg.QuickTileService
 import org.amnezia.awg.R
 import org.amnezia.awg.backend.AwgQuickBackend
 import org.amnezia.awg.preference.PreferencesPreferenceDataStore
+import org.amnezia.awg.theme.ThemeApplier
 import org.amnezia.awg.util.AdminKnobs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -28,6 +29,7 @@ import kotlinx.coroutines.withContext
  */
 class SettingsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        ThemeApplier.apply(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
         setSupportActionBar(findViewById(R.id.toolbar))
@@ -51,7 +53,12 @@ class SettingsActivity : AppCompatActivity() {
         override fun onCreatePreferences(savedInstanceState: Bundle?, key: String?) {
             preferenceManager.preferenceDataStore = PreferencesPreferenceDataStore(lifecycleScope, Application.getPreferencesDataStore())
             addPreferencesFromResource(R.xml.preferences)
-            preferenceScreen.initialExpandedChildrenCount = 6
+            preferenceScreen.initialExpandedChildrenCount = 12
+
+            preferenceManager.findPreference<Preference>("theme")?.setOnPreferenceClickListener {
+                startActivity(Intent(requireContext(), ThemesActivity::class.java))
+                true
+            }
 
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || QuickTileService.isAdded) {
                 val quickTile = preferenceManager.findPreference<Preference>("quick_tile")
@@ -93,6 +100,12 @@ class SettingsActivity : AppCompatActivity() {
             } else {
                 kernelModuleEnabler?.parent?.removePreference(kernelModuleEnabler)
             }
+        }
+
+        override fun onResume() {
+            super.onResume()
+            preferenceManager.findPreference<Preference>("theme")?.summary =
+                ThemeApplier.active().title(requireContext())
         }
     }
 }

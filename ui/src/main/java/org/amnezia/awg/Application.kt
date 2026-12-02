@@ -17,13 +17,14 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
-import com.google.android.material.color.DynamicColors
 import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.libbox.SetupOptions
 import org.amnezia.awg.backend.Backend
 import org.amnezia.awg.configStore.FileConfigStore
 import org.amnezia.awg.engine.SingBoxBackend
 import org.amnezia.awg.model.TunnelManager
+import org.amnezia.awg.theme.ThemeApplier
+import org.amnezia.awg.theme.ThemeRepository
 import org.amnezia.awg.util.NetworkState
 import org.amnezia.awg.util.NetworkType
 import org.amnezia.awg.util.RootShell
@@ -118,16 +119,17 @@ class Application : android.app.Application() {
     override fun onCreate() {
         Log.i(TAG, USER_AGENT)
         super.onCreate()
-        DynamicColors.applyToActivitiesIfAvailable(this)
         rootShell = RootShell(applicationContext)
         toolsInstaller = ToolsInstaller(applicationContext, rootShell)
         preferencesDataStore = PreferenceDataStoreFactory.create { applicationContext.preferencesDataStoreFile("settings") }
         runBlocking {
             applyThemeMode(UserKnobs.themeMode.first())
             applyLanguage(UserKnobs.language.first())
+            ThemeApplier.setActive(ThemeRepository.find(UserKnobs.themePreset.first()))
         }
         UserKnobs.themeMode.onEach { applyThemeMode(it) }.launchIn(coroutineScope)
         UserKnobs.language.onEach { applyLanguage(it) }.launchIn(coroutineScope)
+        UserKnobs.themePreset.onEach { ThemeApplier.setActive(ThemeRepository.find(it)) }.launchIn(coroutineScope)
         tunnelManager = TunnelManager(FileConfigStore(applicationContext))
         tunnelManager.onCreate()
 

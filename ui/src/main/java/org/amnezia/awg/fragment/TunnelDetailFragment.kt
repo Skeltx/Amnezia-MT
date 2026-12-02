@@ -21,10 +21,15 @@ import org.amnezia.awg.activity.RoutingActivity
 import org.amnezia.awg.backend.Tunnel
 import org.amnezia.awg.databinding.TunnelDetailFragmentBinding
 import org.amnezia.awg.databinding.TunnelDetailPeerBinding
+import org.amnezia.awg.engine.ClashApi
+import org.amnezia.awg.engine.SingBoxConfigBuilder
 import org.amnezia.awg.model.ObservableTunnel
 import org.amnezia.awg.util.QuantityFormatter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Fragment that shows details about a specific tunnel.
@@ -38,6 +43,41 @@ class TunnelDetailFragment : BaseFragment(), MenuProvider {
     private var binding: TunnelDetailFragmentBinding? = null
     private var lastState = Tunnel.State.TOGGLE
     private var timerActive = true
+    private var checkJob: Job? = null
+
+    /** Runs the end-to-end check for the current tunnel (bound from the hero card). */
+    fun checkConnection(view: View) {
+        runConnectionCheck()
+    }
+
+    /**
+     * Asks the engine to fetch a URL through this tunnel. A successful response means the
+     * handshake completed and data actually flows, unlike the "connected" status which only
+     * means the core started.
+     */
+    private fun runConnectionCheck() {
+        val binding = binding ?: return
+        val tunnel = binding.tunnel ?: return
+        if (tunnel.state != Tunnel.State.UP) {
+            binding.detailConnection.text = getString(R.string.connection_unknown)
+            return
+        }
+        val tag = SingBoxConfigBuilder.tunnelTag(tunnel.name)
+        checkJob?.cancel()
+        binding.detailConnection.text = getString(R.string.connection_checking)
+        binding.detailConnectionCheck.isEnabled = false
+        checkJob = lifecycleScope.launch {
+            val delayMs = withContext(Dispatchers.IO) { ClashApi.delay(tag) }
+            val current = binding ?: return@launch
+            if (current.tunnel?.name != tunnel.name) return@launch
+            current.detailConnection.text = if (delayMs != null) {
+                getString(R.string.connection_ok, delayMs)
+            } else {
+                getString(R.string.connection_failed)
+            }
+            current.detailConnectionCheck.isEnabled = true
+        }
+    }
 
     override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
         return false
@@ -115,7 +155,14 @@ class TunnelDetailFragment : BaseFragment(), MenuProvider {
         if (!isResumed) return
         val state = tunnel.state
         if (state != Tunnel.State.UP && lastState == state) return
+        val becameUp = state == Tunnel.State.UP && lastState != Tunnel.State.UP
         lastState = state
+        if (state != Tunnel.State.UP) {
+            binding.detailConnection.text = getString(R.string.connection_unknown)
+        } else if (becameUp) {
+            // The core reports "up" before the handshake; prove the data path once.
+            runConnectionCheck()
+        }
         try {
             val statistics = tunnel.getStatisticsAsync()
             for (i in 0 until binding.peersLayout.childCount) {

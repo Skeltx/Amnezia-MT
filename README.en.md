@@ -14,6 +14,7 @@ and per-app, per-domain and per-IP routing.**
 
 [Download APK](https://github.com/Skeltx/Amnezia-MT/releases/latest) ·
 [Routing](docs/ROUTING.md) ·
+[Themes](docs/THEMES.md) ·
 [Architecture](docs/ARCHITECTURE.md) ·
 [Releases](docs/RELEASES.md) ·
 [Русский](README.md)
@@ -36,7 +37,8 @@ which endpoint a package, domain or subnet uses.
 - **Default route** — `Direct`, `Block` or any active tunnel.
 - **AmneziaWG 1.x–3.x** — `Jc/Jmin/Jmax`, `S1–S4`, `H1–H4`, `I1–I5`, padding and 3.x timings
   are passed to the engine as-is.
-- **Redesigned UI** — tunnel cards, detail hero, add-tunnel sheet, system/light/dark theme, and system/English/Russian language.
+- **Themes** — eight palettes, Material You dynamic colour on Android 12+, custom themes
+  loaded from GitHub, plus system/light/dark mode and system/English/Russian language.
 - **No root, no analytics** — keys and rules stay on the device.
 - **Tablets** — a two-pane master/detail layout in portrait and landscape, with forms capped
   at a readable width.
@@ -50,6 +52,10 @@ which endpoint a package, domain or subnet uses.
 | Tunnel detail | Add tunnel | Tablet |
 |:---:|:---:|:---:|
 | <img src="docs/screens/tunnel-detail.png" width="300" alt="Tunnel detail" /> | <img src="docs/screens/add-tunnel.png" width="300" alt="Add tunnel" /> | <img src="docs/screens/tablet.png" width="300" alt="Tablet" /> |
+
+| Themes |
+|:---:|
+| <img src="docs/screens/themes.png" width="300" alt="Themes" /> |
 
 ## Install
 

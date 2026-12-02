@@ -44,6 +44,14 @@ public class Statistics {
     }
 
     /**
+     * Public entry point for backends that obtain counters from outside wireguard-go
+     * (the sing-box backend reads them from the engine's Clash API).
+     */
+    public void addPeer(final Key key, final long rxBytes, final long txBytes, final long latestHandshake) {
+        add(key, rxBytes, txBytes, latestHandshake);
+    }
+
+    /**
      * Check if the statistics are stale, indicating the need for the {@link Backend} to update them.
      *
      * @return boolean indicating if the current statistics instance has stale values.

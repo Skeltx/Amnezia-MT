@@ -2,63 +2,69 @@
 <androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:key="settings">
-    <org.amnezia.awg.preference.VersionPreference
-        android:icon="@drawable/ic_icon"
-        android:key="version" />
-    <ListPreference
-        android:defaultValue="system"
-        android:dialogTitle="@string/theme_title"
-        android:entries="@array/theme_entries"
-        android:entryValues="@array/theme_values"
-        android:key="theme_mode"
-        android:singleLineTitle="false"
-        android:summary="%s"
-        android:title="@string/theme_title" />
-    <ListPreference
-        android:defaultValue="system"
-        android:dialogTitle="@string/language_title"
-        android:entries="@array/language_entries"
-        android:entryValues="@array/language_values"
-        android:key="language"
-        android:singleLineTitle="false"
-        android:summary="%s"
-        android:title="@string/language_title" />
-    <CheckBoxPreference
-        android:defaultValue="false"
-        android:key="restore_on_boot"
-        android:singleLineTitle="false"
-        android:summaryOff="@string/restore_on_boot_summary_off"
-        android:summaryOn="@string/restore_on_boot_summary_on"
-        android:title="@string/restore_on_boot_title" />
-    <org.amnezia.awg.preference.ZipExporterPreference android:key="zip_exporter" />
-    <org.amnezia.awg.preference.QuickTilePreference
-        android:key="quick_tile"
-        tools:ignore="NewApi" />
-    <Preference
-        android:key="log_viewer"
-        android:singleLineTitle="false"
-        android:summary="@string/log_viewer_pref_summary"
-        android:title="@string/log_viewer_pref_title" />
-    <CheckBoxPreference
-        android:defaultValue="false"
-        android:key="multiple_tunnels"
-        android:singleLineTitle="false"
-        android:summaryOff="@string/multiple_tunnels_summary_off"
-        android:summaryOn="@string/multiple_tunnels_summary_on"
-        android:title="@string/multiple_tunnels_title" />
-    <org.amnezia.awg.preference.ToolsInstallerPreference android:key="tools_installer" />
-    <org.amnezia.awg.preference.KernelModuleEnablerPreference android:key="kernel_module_enabler" />
-    <CheckBoxPreference
-        android:defaultValue="false"
-        android:key="allow_remote_control_intents"
-        android:singleLineTitle="false"
-        android:summaryOff="@string/allow_remote_control_intents_summary_off"
-        android:summaryOn="@string/allow_remote_control_intents_summary_on"
-        android:title="@string/allow_remote_control_intents_title" />
 
     <PreferenceCategory
-        android:key="auto_tunnel_category"
-        android:title="@string/auto_tunnel_title">
+        android:key="appearance_category"
+        android:title="@string/settings_appearance">
+
+        <ListPreference
+            android:defaultValue="system"
+            android:dialogTitle="@string/theme_mode_title"
+            android:entries="@array/theme_entries"
+            android:entryValues="@array/theme_values"
+            android:key="theme_mode"
+            android:singleLineTitle="false"
+            android:summary="%s"
+            android:title="@string/theme_mode_title" />
+
+        <Preference
+            android:key="theme"
+            android:singleLineTitle="false"
+            android:summary="@string/theme_palette_summary"
+            android:title="@string/theme_palette_title" />
+
+        <ListPreference
+            android:defaultValue="system"
+            android:dialogTitle="@string/language_title"
+            android:entries="@array/language_entries"
+            android:entryValues="@array/language_values"
+            android:key="language"
+            android:singleLineTitle="false"
+            android:summary="%s"
+            android:title="@string/language_title" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="connection_category"
+        android:title="@string/settings_connection">
+
+        <CheckBoxPreference
+            android:defaultValue="false"
+            android:key="restore_on_boot"
+            android:singleLineTitle="false"
+            android:summaryOff="@string/restore_on_boot_summary_off"
+            android:summaryOn="@string/restore_on_boot_summary_on"
+            android:title="@string/restore_on_boot_title" />
+
+        <CheckBoxPreference
+            android:defaultValue="false"
+            android:key="multiple_tunnels"
+            android:singleLineTitle="false"
+            android:summaryOff="@string/multiple_tunnels_summary_off"
+            android:summaryOn="@string/multiple_tunnels_summary_on"
+            android:title="@string/multiple_tunnels_title" />
+
+        <org.amnezia.awg.preference.QuickTilePreference
+            android:key="quick_tile"
+            tools:ignore="NewApi" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="routing_category"
+        android:title="@string/settings_routing">
+
         <CheckBoxPreference
             android:defaultValue="true"
             android:key="auto_tunnel_on_domain"
@@ -66,10 +72,49 @@
             android:summaryOff="@string/auto_tunnel_on_domain_summary_off"
             android:summaryOn="@string/auto_tunnel_on_domain_summary_on"
             android:title="@string/auto_tunnel_on_domain_title" />
+
         <Preference
             android:key="manage_domain_mappings"
             android:singleLineTitle="false"
             android:summary="@string/manage_domain_mappings_summary"
             android:title="@string/manage_domain_mappings_title" />
+
     </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="advanced_category"
+        android:title="@string/settings_advanced">
+
+        <org.amnezia.awg.preference.ZipExporterPreference android:key="zip_exporter" />
+
+        <Preference
+            android:key="log_viewer"
+            android:singleLineTitle="false"
+            android:summary="@string/log_viewer_pref_summary"
+            android:title="@string/log_viewer_pref_title" />
+
+        <org.amnezia.awg.preference.ToolsInstallerPreference android:key="tools_installer" />
+
+        <org.amnezia.awg.preference.KernelModuleEnablerPreference android:key="kernel_module_enabler" />
+
+        <CheckBoxPreference
+            android:defaultValue="false"
+            android:key="allow_remote_control_intents"
+            android:singleLineTitle="false"
+            android:summaryOff="@string/allow_remote_control_intents_summary_off"
+            android:summaryOn="@string/allow_remote_control_intents_summary_on"
+            android:title="@string/allow_remote_control_intents_title" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="about_category"
+        android:title="@string/settings_about">
+
+        <org.amnezia.awg.preference.VersionPreference
+            android:icon="@drawable/ic_icon"
+            android:key="version" />
+
+    </PreferenceCategory>
+
 </androidx.preference.PreferenceScreen>

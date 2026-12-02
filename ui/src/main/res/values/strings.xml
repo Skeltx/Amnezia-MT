@@ -105,6 +105,45 @@
     <string name="dark_theme_title">Use dark theme</string>
     <string name="theme_title">Theme</string>
     <string name="language_title">Language</string>
+
+    <!-- Settings sections -->
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_connection">Connection</string>
+    <string name="settings_routing">Routing</string>
+    <string name="settings_advanced">Advanced</string>
+    <string name="settings_about">About</string>
+    <string name="theme_mode_title">Appearance mode</string>
+
+    <!-- Colour schemes and theme packs -->
+    <string name="theme_palette_title">Colour scheme</string>
+    <string name="theme_palette_summary">Pick a built-in palette or install a theme from GitHub</string>
+    <string name="themes_title">Themes</string>
+    <string name="themes_builtin">Built-in</string>
+    <string name="themes_installed">Downloaded</string>
+    <string name="themes_empty">No downloaded themes yet. Add a GitHub repository with a themes.json pack.</string>
+    <string name="theme_add_github">Add from GitHub</string>
+    <string name="theme_source_hint">Repository or themes.json link</string>
+    <string name="theme_source_help">For example: owner/repo or https://github.com/owner/repo</string>
+    <string name="theme_add">Add</string>
+    <string name="theme_cancel">Cancel</string>
+    <string name="theme_delete">Delete</string>
+    <string name="theme_delete_title">Delete theme?</string>
+    <string name="theme_delete_message">“%1$s” will be removed from the app.</string>
+    <string name="theme_applied">Theme applied</string>
+    <string name="theme_loading">Loading…</string>
+    <string name="theme_install_error">Could not load themes: %1$s</string>
+    <string name="theme_installed_count">Themes installed: %1$d</string>
+    <string name="theme_source_empty">Enter a link</string>
+    <string name="theme_source_invalid">Unsupported link. Use owner/repo or a direct themes.json URL.</string>
+    <string name="theme_android_12_note">Custom palettes need Android 12 or newer; the theme is saved and will be used on a supported device.</string>
+    <string name="theme_default">Amnezia</string>
+    <string name="theme_dynamic">Dynamic</string>
+    <string name="theme_ocean">Ocean</string>
+    <string name="theme_emerald">Emerald</string>
+    <string name="theme_violet">Violet</string>
+    <string name="theme_amber">Amber</string>
+    <string name="theme_rose">Rose</string>
+    <string name="theme_graphite">Graphite</string>
     <string name="engine_error">Error: %1$s</string>
     <string name="delete">Delete</string>
     <string name="tv_delete">Select tunnel to delete</string>
@@ -275,6 +314,13 @@
     <string name="import_disclaimer">Ensure that you obtained the configuration file from a trusted source.\n\nOfficial Amnezia services are available only at <a href="https://amnezia.org">amnezia.org</a>\n</string>
     <string name="tunnel_status_connected">Connected</string>
     <string name="tunnel_status_connecting">Connecting…</string>
+
+    <!-- Connection check -->
+    <string name="connection_unknown">Connection: —</string>
+    <string name="connection_checking">Checking…</string>
+    <string name="connection_ok">Connection: OK · %1$d ms</string>
+    <string name="connection_failed">Connection: no response</string>
+    <string name="connection_check">Check</string>
 
     <!-- Auto tunnel on domain open -->
     <string name="auto_tunnel_title">Auto tunneling</string>

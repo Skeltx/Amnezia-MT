@@ -5,9 +5,11 @@ import org.amnezia.awg.backend.Backend
 import org.amnezia.awg.backend.Statistics
 import org.amnezia.awg.backend.StatusCallback
 import org.amnezia.awg.backend.Tunnel
+import android.net.ConnectivityManager
 import android.os.Handler
 import android.os.Looper
 import org.amnezia.awg.config.Config
+import java.net.Inet4Address
 import java.util.LinkedHashMap
 
 /**
@@ -21,6 +23,12 @@ class SingBoxBackend(private val context: android.content.Context) : Backend {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var statusCallback: StatusCallback? = null
 
+    /**
+     * Localhost port of the engine's Clash API. Allocated once per process so the engine can
+     * keep the same config on reloads; 0 means the API is unavailable.
+     */
+    private var clashPort = 0
+
     @Synchronized
     override fun getRunningTunnelNames(): Set<String> = active.keys.toSet()
 
@@ -33,7 +41,17 @@ class SingBoxBackend(private val context: android.content.Context) : Backend {
         if (active.containsKey(tunnel.getName())) 0L else -3L
 
     @Synchronized
-    override fun getStatistics(tunnel: Tunnel): Statistics = Statistics()
+    override fun getStatistics(tunnel: Tunnel): Statistics {
+        val statistics = Statistics()
+        val config = active[tunnel.getName()] ?: return statistics
+        val tag = SingBoxConfigBuilder.tunnelTag(tunnel.getName())
+        val traffic = ClashApi.trafficFor(tag) ?: return statistics
+        if (traffic.first == 0L && traffic.second == 0L) return statistics
+        for (peer in config.peers) {
+            statistics.addPeer(peer.publicKey, traffic.first, traffic.second, 0L)
+        }
+        return statistics
+    }
 
     override fun getVersion(): String = "sing-box-lx ${BuildConfig.SINGBOX_VERSION}"
 
@@ -89,9 +107,36 @@ class SingBoxBackend(private val context: android.content.Context) : Backend {
             return
         }
         val settings = rulesStore.load()
-        val json = SingBoxConfigBuilder.build(active, settings)
+        val json = SingBoxConfigBuilder.build(active, settings, ensureClashPort(), systemDnsServer())
         EngineController.start(context, json)
         notifyStatus(true)
+    }
+
+    /** Picks a free localhost port once; the engine binds the Clash API to it. */
+    private fun ensureClashPort(): Int {
+        if (clashPort == 0) {
+            clashPort = runCatching { java.net.ServerSocket(0).use { it.localPort } }.getOrDefault(0)
+            ClashApi.port = clashPort
+        }
+        return clashPort
+    }
+
+    /**
+     * Resolver of the underlying (non-VPN) network. sing-box's built-in `local` server cannot
+     * read Android's resolver configuration, so when the default route is direct we point DNS at
+     * the real network's DNS server instead of letting every lookup fail.
+     */
+    private fun systemDnsServer(): String? {
+        return runCatching {
+            val cm = context.getSystemService(ConnectivityManager::class.java) ?: return null
+            cm.allNetworks.asSequence()
+                .filter { it != cm.activeNetwork }
+                .mapNotNull { cm.getLinkProperties(it) }
+                .flatMap { it.dnsServers.asSequence() }
+                .filterIsInstance<Inet4Address>()
+                .firstOrNull()
+                ?.hostAddress
+        }.getOrNull()
     }
 
     /**

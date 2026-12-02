@@ -11,6 +11,7 @@ import androidx.databinding.CallbackRegistry.NotifierCallback
 import androidx.lifecycle.lifecycleScope
 import org.amnezia.awg.Application
 import org.amnezia.awg.model.ObservableTunnel
+import org.amnezia.awg.theme.ThemeApplier
 import kotlinx.coroutines.launch
 
 /**
@@ -38,6 +39,7 @@ abstract class BaseActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        ThemeApplier.apply(this)
         super.onCreate(savedInstanceState)
 
         // Restore the saved tunnel if there is one; otherwise grab it from the arguments.

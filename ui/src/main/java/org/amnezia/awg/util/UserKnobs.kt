@@ -59,6 +59,18 @@ object UserKnobs {
         }
     }
 
+    private val THEME_PRESET = stringPreferencesKey("theme_preset")
+    val themePreset: Flow<String>
+        get() = Application.getPreferencesDataStore().data.map {
+            it[THEME_PRESET] ?: "default"
+        }
+
+    suspend fun setThemePreset(id: String) {
+        Application.getPreferencesDataStore().edit {
+            it[THEME_PRESET] = id
+        }
+    }
+
     private val LANGUAGE = stringPreferencesKey("language")
     val language: Flow<String>
         get() = Application.getPreferencesDataStore().data.map {

@@ -16,7 +16,12 @@ object SingBoxConfigBuilder {
     private const val TUN_IPV6 = "fdfe:dcba:9876::1/126"
     private const val DNS_REMOTE = "dns-remote"
 
-    fun build(active: Map<String, Config>, settings: RoutingSettings): String {
+    fun build(
+        active: Map<String, Config>,
+        settings: RoutingSettings,
+        clashPort: Int = 0,
+        systemDns: String? = null,
+    ): String {
         require(active.isNotEmpty()) { "no active tunnels" }
 
         val tags = active.keys.associateWith { tunnelTag(it) }
@@ -62,15 +67,39 @@ object SingBoxConfigBuilder {
             put("timestamp", true)
         })
 
+        // The Clash API is the only source of traffic counters and per-endpoint delay tests
+        // available in libbox. It listens on localhost only, on a random port per start.
+        if (clashPort > 0) {
+            root.put("experimental", JSONObject().put(
+                "clash_api",
+                JSONObject().put("external_controller", "127.0.0.1:$clashPort"),
+            ))
+        }
+
         root.put("dns", JSONObject().apply {
             put("servers", JSONArray().apply {
                 put(JSONObject().apply {
-                    put("type", "https")
                     put("tag", DNS_REMOTE)
-                    put("server", "1.1.1.1")
-                    // When the default route is a tunnel, send DNS through that tunnel instead
-                    // of relying on direct access to 1.1.1.1 (often blocked by ISPs).
-                    if (finalTag != "direct" && finalTag != "block") put("detour", finalTag)
+                    when {
+                        // With a direct default route DoH has no usable interface to bind to, and
+                        // sing-box's `local` server cannot read Android's resolver config. Use the
+                        // underlying network's resolver so lookups keep working.
+                        finalTag == "direct" && systemDns != null -> {
+                            put("type", "udp")
+                            put("server", systemDns)
+                        }
+                        finalTag == "direct" -> {
+                            put("type", "https")
+                            put("server", "1.1.1.1")
+                        }
+                        else -> {
+                            put("type", "https")
+                            put("server", "1.1.1.1")
+                            // When the default route is a tunnel, send DNS through that tunnel
+                            // instead of relying on direct access to 1.1.1.1 (often blocked).
+                            if (finalTag != "block") put("detour", finalTag)
+                        }
+                    }
                 })
             })
             put("final", DNS_REMOTE)
@@ -320,6 +349,6 @@ object SingBoxConfigBuilder {
     private fun parseBool(raw: String): Boolean =
         raw == "1" || raw.equals("true", ignoreCase = true) || raw.equals("yes", ignoreCase = true)
 
-    private fun tunnelTag(name: String): String =
+    internal fun tunnelTag(name: String): String =
         "tunnel_" + name.replace(Regex("[^A-Za-z0-9_-]"), "_")
 }

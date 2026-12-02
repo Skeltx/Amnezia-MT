@@ -88,6 +88,12 @@
             android:parentActivityName=".activity.MainActivity" />
 
         <activity
+            android:name=".activity.ThemesActivity"
+            android:label="@string/themes_title"
+            android:theme="@style/AppTheme.NoActionBar"
+            android:parentActivityName=".activity.MainActivity" />
+
+        <activity
             android:name=".activity.RoutingActivity"
             android:exported="false" />
 

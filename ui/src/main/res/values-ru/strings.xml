@@ -272,6 +272,12 @@
     <string name="import_disclaimer">Убедитесь, что вы получили файл конфигурации в надёжном источнике.\n\nОфициальные сервисы Amnezia доступны только на сайте <a href="https://storage.googleapis.com/amnezia/amnezia.org">amnezia.org</a>\n</string>
     <string name="tunnel_status_connected">Подключено</string>
     <string name="tunnel_status_connecting">Подключение…</string>
+    <!-- Connection check -->
+    <string name="connection_unknown">Соединение: —</string>
+    <string name="connection_checking">Проверка…</string>
+    <string name="connection_ok">Соединение: работает · %1$d мс</string>
+    <string name="connection_failed">Соединение: нет ответа</string>
+    <string name="connection_check">Проверить</string>
     <!-- Split tunnelling / routing -->
     <string name="routing">Маршрутизация</string>
     <string name="routing_default">Маршрут по умолчанию</string>
@@ -298,6 +304,45 @@
     <string name="theme_title">Тема</string>
     <string name="language_title">Язык</string>
     <string name="engine_error">Ошибка: %1$s</string>
+
+    <!-- Разделы настроек -->
+    <string name="settings_appearance">Внешний вид</string>
+    <string name="settings_connection">Подключение</string>
+    <string name="settings_routing">Маршрутизация</string>
+    <string name="settings_advanced">Дополнительно</string>
+    <string name="settings_about">О приложении</string>
+    <string name="theme_mode_title">Режим оформления</string>
+
+    <!-- Цветовые схемы и наборы тем -->
+    <string name="theme_palette_title">Цветовая схема</string>
+    <string name="theme_palette_summary">Выберите встроенную палитру или установите тему с GitHub</string>
+    <string name="themes_title">Темы</string>
+    <string name="themes_builtin">Встроенные</string>
+    <string name="themes_installed">Загруженные</string>
+    <string name="themes_empty">Загруженных тем пока нет. Добавьте репозиторий GitHub с набором themes.json.</string>
+    <string name="theme_add_github">Добавить с GitHub</string>
+    <string name="theme_source_hint">Ссылка на репозиторий или themes.json</string>
+    <string name="theme_source_help">Например: owner/repo или https://github.com/owner/repo</string>
+    <string name="theme_add">Добавить</string>
+    <string name="theme_cancel">Отмена</string>
+    <string name="theme_delete">Удалить</string>
+    <string name="theme_delete_title">Удалить тему?</string>
+    <string name="theme_delete_message">Тема «%1$s» будет удалена из приложения.</string>
+    <string name="theme_applied">Тема применена</string>
+    <string name="theme_loading">Загрузка…</string>
+    <string name="theme_install_error">Не удалось загрузить темы: %1$s</string>
+    <string name="theme_installed_count">Загружено тем: %1$d</string>
+    <string name="theme_source_empty">Введите ссылку</string>
+    <string name="theme_source_invalid">Неподдерживаемая ссылка. Укажите owner/repo или прямой URL на themes.json.</string>
+    <string name="theme_android_12_note">Свои палитры работают на Android 12 и новее; тема сохранится и применится на поддерживаемом устройстве.</string>
+    <string name="theme_default">Amnezia</string>
+    <string name="theme_dynamic">Динамическая</string>
+    <string name="theme_ocean">Океан</string>
+    <string name="theme_emerald">Изумруд</string>
+    <string name="theme_violet">Фиолет</string>
+    <string name="theme_amber">Янтарь</string>
+    <string name="theme_rose">Роза</string>
+    <string name="theme_graphite">Графит</string>
 
     <!-- Авто-туннелирование по домену -->
     <string name="auto_tunnel_title">Авто-туннелирование</string>

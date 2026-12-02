@@ -98,10 +98,11 @@ jobs:
         run: |
           set -euo pipefail
           TAG="libbox-${LIBBOX_TAG#v}-clash"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" libbox.aar libbox.sha256 --clobber
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$TAG" libbox.aar libbox.sha256 --clobber --repo "${{ github.repository }}"
           else
             gh release create "$TAG" libbox.aar libbox.sha256 \
+              --repo "${{ github.repository }}" \
               --title "libbox ${LIBBOX_TAG#v} (with_clash_api)" \
               --notes "Сборка libbox.aar из sing-box-lx ${LIBBOX_TAG} с тегом with_clash_api — для счётчиков трафика и проверки задержки через Clash API."
           fi

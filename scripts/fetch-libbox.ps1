@@ -1,10 +1,12 @@
 # Downloads the pinned sing-box-lx libbox AAR (AmneziaWG 1.x/2.0/3.x).
+# Built from Leadaxe/sing-box-lx v1.14.4-lx.37 with `with_clash_api` so the app can read
+# per-tunnel traffic and latency from the local Clash API.
 # The AAR is intentionally not stored in git (it is ~120 MB).
 $ErrorActionPreference = "Stop"
 
 $Version = "1.14.4-lx.37"
-$Sha256 = "bf4d0a8f60201315c5bd8b6835c66d895cf5a4c932d5d6853f84aa919b5aa687"
-$Url = "https://github.com/Leadaxe/sing-box-lx/releases/download/v$Version/libbox-$Version.aar"
+$Sha256 = "66ce858975ca2273f6be4f8629b1c5388d061cb813ffed2873808d862052e0b0"
+$Url = "https://github.com/Skeltx/Amnezia-MT/releases/download/libbox-$Version-clash/libbox.aar"
 
 $Root = Split-Path -Parent $PSScriptRoot
 $Dest = Join-Path $Root "ui\libs\libbox.aar"

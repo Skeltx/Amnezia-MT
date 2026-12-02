@@ -44,7 +44,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ui/libs/libbox.aar
-          key: libbox-1.14.4-lx.37
+          key: libbox-1.14.4-lx.37-clash
 
       - name: Загрузка ядра sing-box-lx
         run: |

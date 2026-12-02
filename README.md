@@ -15,6 +15,7 @@
 
 [Скачать APK](https://github.com/Skeltx/Amnezia-MT/releases/latest) ·
 [Маршрутизация](docs/ROUTING.md) ·
+[Плагины](docs/PLUGINS.md) ·
 [Темы](docs/THEMES.md) ·
 [Архитектура](docs/ARCHITECTURE.md) ·
 [Сборка](docs/DEVELOPMENT.md) ·
@@ -42,6 +43,7 @@ AmneziaWG/WireGuard-эндпоинтов**, а правила решают, ку
 | 🎛 **Маршрут по умолчанию** | `Напрямую`, `Блокировать` или любой из активных туннелей. |
 | 🔐 **AmneziaWG 1.x–3.x** | `Jc/Jmin/Jmax`, `S1–S4`, `H1–H4`, `I1–I5`, padding и тайминги 3.x передаются в ядро как есть. |
 | 🎨 **Темы и оформление** | 8 палитр, динамические цвета Material You на Android 12+, загрузка своих тем с GitHub, светлый / тёмный / системный режим и выбор языка. |
+| 🧩 **Плагины маршрутизации** | Наборы правил с GitHub: «Russian Domens» пускает банки и российские сайты мимо VPN. Ничего не входит в APK по умолчанию. |
 | 🚫 **Без root и без аналитики** | Обычный `VpnService`, все ключи и правила хранятся только на устройстве. |
 | 🖥 **Планшеты** | Две панели (список и детали) в портретной и альбомной ориентации, ширина форм ограничена для читаемости. |
 
@@ -55,9 +57,9 @@ AmneziaWG/WireGuard-эндпоинтов**, а правила решают, ку
 |:---:|:---:|:---:|
 | <img src="docs/screens/tunnel-detail.png" width="300" alt="Детали туннеля" /> | <img src="docs/screens/add-tunnel.png" width="300" alt="Добавление туннеля" /> | <img src="docs/screens/tablet.png" width="300" alt="Планшет" /> |
 
-| Темы |
-|:---:|
-| <img src="docs/screens/themes.png" width="300" alt="Выбор темы" /> |
+| Темы | Плагины |
+|:---:|:---:|
+| <img src="docs/screens/themes.png" width="300" alt="Выбор темы" /> | <img src="docs/screens/plugins.png" width="300" alt="Плагины маршрутизации" /> |
 
 ## Установка
 
@@ -114,6 +116,29 @@ AmneziaWG/WireGuard-эндпоинтов**, а правила решают, ку
 ```
 
 Подробнее: [docs/THEMES.md](docs/THEMES.md).
+
+## Плагины
+
+**Настройки → Маршрутизация → Плагины.** Плагин — это JSON-набор правил, который приложение
+скачивает с GitHub; в APK не входит ни один плагин. Кнопка **Добавить с GitHub** принимает
+`owner/repo` или ссылку на `plugins.json`, переключатель включает и выключает правила,
+долгое нажатие удаляет плагин.
+
+Официальный пак [Skeltx/amnezia-mt-plugins](https://github.com/Skeltx/amnezia-mt-plugins)
+содержит **Russian Domens**: `.ru`, `.su`, `.рф`, банки, госуслуги, операторов и маркетплейсы
+он пускает напрямую, мимо VPN. Ваши собственные правила с экрана «Маршрутизация» имеют
+приоритет над плагином.
+
+```json
+{
+  "plugins": [
+    { "id": "russian-domens", "name": "Russian Domens", "version": 1,
+      "rules": [ { "type": "domain", "value": "*.ru", "action": "direct" } ] }
+  ]
+}
+```
+
+Подробнее: [docs/PLUGINS.md](docs/PLUGINS.md).
 
 ## Сборка
 

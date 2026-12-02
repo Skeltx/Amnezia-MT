@@ -21,6 +21,7 @@ object SingBoxConfigBuilder {
         settings: RoutingSettings,
         clashPort: Int = 0,
         systemDns: String? = null,
+        pluginRules: List<RoutingRule> = emptyList(),
     ): String {
         require(active.isNotEmpty()) { "no active tunnels" }
 
@@ -42,7 +43,11 @@ object SingBoxConfigBuilder {
                 RoutingRule(type = RoutingRuleType.APP, target = it, outbound = "direct")
             }
         }
-        val allRules = settings.rules + configRules
+        // Rules a user typed in explicitly. Plugin packs are appended afterwards: a pack must
+        // not stop the only tunnel from becoming the default route, otherwise enabling a plugin
+        // would silently change the whole default route.
+        val userRules = settings.rules + configRules
+        val allRules = userRules + pluginRules
 
         var defaultOutbound = when (settings.defaultOutbound) {
             "direct", "block" -> settings.defaultOutbound
@@ -52,7 +57,7 @@ object SingBoxConfigBuilder {
         // through this tunnel" behaviour. With several tunnels and no rules we stay on direct:
         // otherwise all traffic would silently go through an arbitrary first tunnel and a dead
         // server would look like "the VPN broke the internet".
-        if (allRules.none { it.enabled } && defaultOutbound == "direct" && active.size == 1) {
+        if (userRules.none { it.enabled } && defaultOutbound == "direct" && active.size == 1) {
             defaultOutbound = active.keys.first()
         }
 

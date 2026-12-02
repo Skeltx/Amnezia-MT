@@ -1,0 +1,56 @@
+/*
+ * Copyright © 2024 Amnezia MT. All Rights Reserved.
+ * SPDX-License-Identifier: GPL-3.0
+ */
+package org.amnezia.awg.plugin
+
+import org.amnezia.awg.Application
+import org.json.JSONObject
+import java.io.File
+
+/**
+ * Installed plugin packs, one JSON file per plugin in `filesDir/plugins`. Nothing is bundled
+ * with the APK: the list starts empty and is filled from GitHub by the user.
+ */
+object PluginRepository {
+    private val idPattern = Regex("[A-Za-z0-9._-]{1,64}")
+
+    private fun pluginsDir(): File = File(Application.get().filesDir, "plugins").apply { mkdirs() }
+
+    fun installed(): List<RoutingPlugin> =
+        pluginsDir().listFiles { file -> file.isFile && file.extension.equals("json", true) }
+            ?.mapNotNull { file ->
+                runCatching {
+                    RoutingPlugin.fromJson(JSONObject(file.readText()))
+                }.getOrNull()
+            }
+            ?.filter { idPattern.matches(it.id) }
+            ?.sortedBy { it.name.lowercase() }
+            ?: emptyList()
+
+    fun enabled(): List<RoutingPlugin> = installed().filter { it.enabled }
+
+    fun setEnabled(id: String, enabled: Boolean): Boolean {
+        if (!idPattern.matches(id)) return false
+        val plugin = installed().firstOrNull { it.id == id } ?: return false
+        write(plugin.copy(enabled = enabled))
+        return true
+    }
+
+    /** Stores a validated plugin. Throws [IllegalArgumentException] for bad ids. */
+    fun install(plugin: RoutingPlugin): RoutingPlugin {
+        require(idPattern.matches(plugin.id)) { "invalid plugin id" }
+        require(plugin.rules.isNotEmpty()) { "plugin has no rules" }
+        write(plugin)
+        return plugin
+    }
+
+    fun remove(id: String): Boolean {
+        if (!idPattern.matches(id)) return false
+        return File(pluginsDir(), "$id.json").delete()
+    }
+
+    private fun write(plugin: RoutingPlugin) {
+        File(pluginsDir(), "${plugin.id}.json").writeText(plugin.toJson().toString(2))
+    }
+}

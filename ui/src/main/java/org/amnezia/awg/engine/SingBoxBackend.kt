@@ -9,6 +9,7 @@ import android.net.ConnectivityManager
 import android.os.Handler
 import android.os.Looper
 import org.amnezia.awg.config.Config
+import org.amnezia.awg.plugin.PluginRepository
 import java.net.Inet4Address
 import java.util.LinkedHashMap
 
@@ -107,7 +108,16 @@ class SingBoxBackend(private val context: android.content.Context) : Backend {
             return
         }
         val settings = rulesStore.load()
-        val json = SingBoxConfigBuilder.build(active, settings, ensureClashPort(), systemDnsServer())
+        val pluginRules = runCatching {
+            PluginRepository.enabled().flatMap { it.toRoutingRules() }
+        }.getOrDefault(emptyList())
+        val json = SingBoxConfigBuilder.build(
+            active,
+            settings,
+            ensureClashPort(),
+            systemDnsServer(),
+            pluginRules,
+        )
         EngineController.start(context, json)
         notifyStatus(true)
     }

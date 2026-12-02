@@ -79,6 +79,12 @@
             android:summary="@string/manage_domain_mappings_summary"
             android:title="@string/manage_domain_mappings_title" />
 
+        <Preference
+            android:key="plugins"
+            android:singleLineTitle="false"
+            android:summary="@string/plugins_summary"
+            android:title="@string/plugins_title" />
+
     </PreferenceCategory>
 
     <PreferenceCategory

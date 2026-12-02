@@ -42,6 +42,8 @@ Amnezia MT — форк AmneziaWG для Android. Вместо одного пр
 | `RoutingActivity` | UI правил: список, добавление, удаление, выбор маршрута по умолчанию, выбор приложения. |
 | `ClashApi` | HTTP-клиент к `experimental.clash_api` на localhost: проверка задержки туннеля и счётчики трафика. |
 | `theme.ThemeRepository` / `ThemeInstaller` / `ThemeApplier` | Встроенные и загруженные с GitHub палитры; seed-цвет применяется через `DynamicColors` (Android 12+). |
+| `plugin.PluginRepository` / `PluginInstaller` | Загруженные с GitHub наборы правил (`files/plugins/*.json`); `enabled` хранится в файле плагина. |
+| `PluginsActivity` | UI плагинов: установка по `owner/repo` или ссылке, переключатели, удаление долгим нажатием. |
 
 ## Планшетная вёрстка
 

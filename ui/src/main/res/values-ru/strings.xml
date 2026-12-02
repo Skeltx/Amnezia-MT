@@ -385,4 +385,28 @@
     <string name="random_trailers">Случайные trailers</string>
     <string name="disable_cookies">Отключить cookies</string>
     <string name="detail_placeholder">Выберите туннель, чтобы увидеть детали</string>
+
+    <!-- Плагины маршрутизации -->
+    <string name="plugins_title">Плагины</string>
+    <string name="plugins_installed">Установленные</string>
+    <string name="plugins_summary">Наборы правил с GitHub. По умолчанию ничего не установлено.</string>
+    <string name="plugins_empty">Плагины не установлены. Добавьте репозиторий с plugins.json с GitHub — плагины не входят в приложение, это наборы правил маршрутизации.</string>
+    <string name="plugin_add_github">Добавить с GitHub</string>
+    <string name="plugin_source_hint">Репозиторий или ссылка на plugins.json</string>
+    <string name="plugin_source_help">Например, Skeltx/amnezia-mt-plugins или прямая ссылка на plugins.json. Плагин только добавляет правила маршрутизации: пускает мимо VPN или блокирует приложения, домены и IP.</string>
+    <string name="plugin_source_empty">Укажите репозиторий или ссылку</string>
+    <string name="plugin_source_invalid">Неподдерживаемый источник. Укажите owner/repo или ссылку на .json.</string>
+    <string name="plugin_loading">Загрузка…</string>
+    <string name="plugin_installed_count">Установлено плагинов: %1$d</string>
+    <string name="plugin_install_error">Не удалось установить: %1$s</string>
+    <string name="plugin_delete_title">Удалить плагин?</string>
+    <string name="plugin_delete_message">Плагин «%1$s» будет удалён из приложения.</string>
+    <string name="plugin_enabled">Плагин включён</string>
+    <string name="plugin_version">v%1$d</string>
+    <plurals name="plugin_rules_count">
+        <item quantity="one">%d правило</item>
+        <item quantity="few">%d правила</item>
+        <item quantity="many">%d правил</item>
+        <item quantity="other">%d правила</item>
+    </plurals>
 </resources>

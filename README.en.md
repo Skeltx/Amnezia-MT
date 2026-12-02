@@ -14,6 +14,7 @@ and per-app, per-domain and per-IP routing.**
 
 [Download APK](https://github.com/Skeltx/Amnezia-MT/releases/latest) ·
 [Routing](docs/ROUTING.md) ·
+[Plugins](docs/PLUGINS.md) ·
 [Themes](docs/THEMES.md) ·
 [Architecture](docs/ARCHITECTURE.md) ·
 [Releases](docs/RELEASES.md) ·
@@ -39,6 +40,8 @@ which endpoint a package, domain or subnet uses.
   are passed to the engine as-is.
 - **Themes** — eight palettes, Material You dynamic colour on Android 12+, custom themes
   loaded from GitHub, plus system/light/dark mode and system/English/Russian language.
+- **Routing plugins** — rule packs from GitHub; “Russian Domens” bypasses the VPN for Russian
+  banks and sites. Nothing is bundled with the APK.
 - **No root, no analytics** — keys and rules stay on the device.
 - **Tablets** — a two-pane master/detail layout in portrait and landscape, with forms capped
   at a readable width.
@@ -53,9 +56,9 @@ which endpoint a package, domain or subnet uses.
 |:---:|:---:|:---:|
 | <img src="docs/screens/tunnel-detail.png" width="300" alt="Tunnel detail" /> | <img src="docs/screens/add-tunnel.png" width="300" alt="Add tunnel" /> | <img src="docs/screens/tablet.png" width="300" alt="Tablet" /> |
 
-| Themes |
-|:---:|
-| <img src="docs/screens/themes.png" width="300" alt="Themes" /> |
+| Themes | Plugins |
+|:---:|:---:|
+| <img src="docs/screens/themes.png" width="300" alt="Themes" /> | <img src="docs/screens/plugins.png" width="300" alt="Routing plugins" /> |
 
 ## Install
 
@@ -86,6 +89,17 @@ Action: tunnel name, **Direct** or **Block**.
 - explicit rules always win over the default route.
 
 See [docs/ROUTING.md](docs/ROUTING.md) for details (in Russian).
+
+## Plugins
+
+**Settings → Routing → Plugins.** A plugin is a JSON rule pack downloaded from GitHub; no
+plugin ships in the APK. Add `owner/repo` or a `plugins.json` link, toggle it on or off, and
+long-press to delete. The official pack
+[Skeltx/amnezia-mt-plugins](https://github.com/Skeltx/amnezia-mt-plugins) contains **Russian
+Domens**, which routes Russian banks, government services and sites directly, outside the VPN.
+Your own routing rules take precedence.
+
+See [docs/PLUGINS.md](docs/PLUGINS.md) for the format and limitations (in Russian).
 
 ## Build
 

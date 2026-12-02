@@ -60,6 +60,11 @@ class SettingsActivity : AppCompatActivity() {
                 true
             }
 
+            preferenceManager.findPreference<Preference>("plugins")?.setOnPreferenceClickListener {
+                startActivity(Intent(requireContext(), PluginsActivity::class.java))
+                true
+            }
+
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || QuickTileService.isAdded) {
                 val quickTile = preferenceManager.findPreference<Preference>("quick_tile")
                 quickTile?.parent?.removePreference(quickTile)

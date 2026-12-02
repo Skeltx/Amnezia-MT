@@ -359,4 +359,26 @@
     <string name="empty_tunnels_title">No tunnels yet</string>
     <string name="empty_tunnels_subtitle">Import a config or create one to get started.</string>
     <string name="detail_placeholder">Select a tunnel to see its details</string>
+
+    <!-- Routing plugins -->
+    <string name="plugins_title">Plugins</string>
+    <string name="plugins_installed">Installed</string>
+    <string name="plugins_summary">Rule packs from GitHub. Nothing is bundled by default.</string>
+    <string name="plugins_empty">No plugins installed. Add a plugins.json repository from GitHub — plugins are rule packs and are not bundled with the app.</string>
+    <string name="plugin_add_github">Add from GitHub</string>
+    <string name="plugin_source_hint">Repository or plugins.json link</string>
+    <string name="plugin_source_help">For example Skeltx/amnezia-mt-plugins or a direct plugins.json link. A plugin only adds routing rules: bypass the VPN or block matching apps, domains and IPs.</string>
+    <string name="plugin_source_empty">Enter a repository or a link</string>
+    <string name="plugin_source_invalid">Unsupported source. Use owner/repo or a .json link.</string>
+    <string name="plugin_loading">Downloading…</string>
+    <string name="plugin_installed_count">Plugins installed: %1$d</string>
+    <string name="plugin_install_error">Could not install: %1$s</string>
+    <string name="plugin_delete_title">Delete plugin?</string>
+    <string name="plugin_delete_message">Plugin “%1$s” will be removed from the app.</string>
+    <string name="plugin_enabled">Plugin enabled</string>
+    <string name="plugin_version">v%1$d</string>
+    <plurals name="plugin_rules_count">
+        <item quantity="one">%d rule</item>
+        <item quantity="other">%d rules</item>
+    </plurals>
 </resources>

@@ -131,13 +131,18 @@ ci/                  ключ для подписи sideload-релизов
 `.github/workflows/ci.yml` на каждый push в `master`:
 
 1. скачивает `libbox.aar`;
-2. собирает `assembleDebug` и `assembleRelease`;
+2. собирает `assembleDebug` и `assembleRelease` с `-PamneziawgVersionCode=<номер запуска>`;
 3. подписывает release APK ключом `ci/amnezia-mt-debug.jks`;
 4. публикует GitHub Release `v<номер запуска>` с двумя APK.
 
 Ключ `ci/amnezia-mt-debug.jks` публичный и нужен только для того, чтобы обновления
 устанавливались поверх друг друга. **Не используйте его для Google Play** — для магазина
 настройте отдельный keystore через secrets.
+
+`versionCode` релиза всегда равен номеру тега, поэтому приложение само видит новые
+сборки. Локальная `assembleRelease` использует `amneziawgVersionCode` из
+`gradle.properties` и остаётся неподписанной: для проверки автообновления подпишите её
+`apksigner` тем же ключом или тестируйте на APK из релиза.
 
 ## Частые проблемы
 

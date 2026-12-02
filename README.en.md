@@ -44,6 +44,8 @@ which endpoint a package, domain or subnet uses.
   loaded from GitHub, plus system/light/dark mode and system/English/Russian language.
 - **Routing plugins** — rule packs from GitHub; the official catalog is downloaded on first
   open, and “Russian Domens” bypasses the VPN for Russian banks and sites.
+- **In-app updates** — checks GitHub Releases and shows a banner on the main screen; a tap
+  downloads the APK, verifies its signature and opens the system installer.
 - **No root, no analytics** — keys and rules stay on the device.
 - **Tablets** — a two-pane master/detail layout in portrait and landscape, with forms capped
   at a readable width.
@@ -58,9 +60,9 @@ which endpoint a package, domain or subnet uses.
 |:---:|:---:|:---:|
 | <img src="docs/screens/tunnel-detail.png" width="300" alt="Tunnel detail" /> | <img src="docs/screens/add-tunnel.png" width="300" alt="Add tunnel" /> | <img src="docs/screens/tablet.png" width="300" alt="Tablet" /> |
 
-| Themes | Plugins |
-|:---:|:---:|
-| <img src="docs/screens/themes.png" width="300" alt="Themes" /> | <img src="docs/screens/plugins.png" width="300" alt="Routing plugins" /> |
+| Themes | Plugins | Update |
+|:---:|:---:|:---:|
+| <img src="docs/screens/themes.png" width="300" alt="Themes" /> | <img src="docs/screens/plugins.png" width="300" alt="Routing plugins" /> | <img src="docs/screens/update-banner.png" width="300" alt="Update banner" /> |
 
 ## Install
 
@@ -70,6 +72,11 @@ which endpoint a package, domain or subnet uses.
 
 > Releases from **v34** on are signed with the stable key `ci/amnezia-mt-debug.jks`.
 > If you have v31–v33 installed, uninstall it once; later updates install in place.
+
+From **v47** the app checks for new releases itself and shows an “Amnezia MT update available”
+banner on the main screen. Tapping it downloads the APK, compares its signature with the installed
+app and opens the system installer. The “Install unknown apps” permission is requested once, and
+Android still asks for confirmation — silent installs are impossible without root.
 
 Requirements: Android **10 (API 29)+**, `arm64-v8a` / `armeabi-v7a` / `x86_64`.
 

@@ -52,7 +52,9 @@ jobs:
           ./scripts/fetch-libbox.sh
 
       - name: Сборка debug и release APK
-        run: ./gradlew --no-daemon --stacktrace assembleDebug assembleRelease
+        # versionCode = номер сборки = тег v<N>, чтобы приложение могло сравнивать
+        # установленную сборку с последним релизом GitHub.
+        run: ./gradlew --no-daemon --stacktrace -PamneziawgVersionCode=${{ github.run_number }} assembleDebug assembleRelease
 
       - name: Подпись release APK
         run: |
@@ -113,6 +115,7 @@ jobs:
             echo '- маршрутизация по приложению, домену и IP/CIDR;'
             echo '- плагины правил с GitHub (например, Russian Domens);'
             echo '- проверка соединения и счётчики трафика по каждому туннелю;'
+            echo '- автообновление из GitHub Releases (скачивание и системный установщик);'
             echo '- AmneziaWG 1.x, 2.0 и 3.x;'
             echo '- 8 цветовых схем, динамические цвета Material You и загрузка тем с GitHub;'
             echo '- светлый, тёмный и системный режим;'

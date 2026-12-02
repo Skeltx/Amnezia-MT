@@ -121,6 +121,13 @@
             android:icon="@drawable/ic_icon"
             android:key="version" />
 
+        <Preference
+            android:icon="@drawable/ic_update"
+            android:key="updates"
+            android:singleLineTitle="false"
+            android:summary="@string/update_settings_summary"
+            android:title="@string/update_title" />
+
     </PreferenceCategory>
 
 </androidx.preference.PreferenceScreen>

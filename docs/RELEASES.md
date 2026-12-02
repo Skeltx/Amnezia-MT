@@ -9,10 +9,10 @@
 Amnezia MT <versionName> · сборка <N>
 ```
 
-- `versionName` берётся из `gradle.properties` (`amneziawgVersionName=3.1.4`);
+- `versionName` берётся из `gradle.properties` (`amneziawgVersionName=3.4.0`);
 - `<N>` — номер запуска CI (`github.run_number`), он же номер тега.
 
-Пример: **Amnezia MT 3.1.4 · сборка 38**.
+Пример: **Amnezia MT 3.4.0 · сборка 47**.
 
 Заголовок вида `Amnezia MT v38` без версии приложения считается недостаточным:
 по нему нельзя понять, какая версия внутри APK.
@@ -41,6 +41,20 @@ Amnezia MT <versionName> · сборка <N>
 
 ## Версии
 
-`versionName` и `versionCode` в `gradle.properties` меняются вручную, когда
-набирается заметное обновление. Каждая сборка всё равно получает свой номер,
-поэтому экстренные фиксы можно выпускать без смены версии.
+`versionName` в `gradle.properties` меняется вручную, когда набирается заметное
+обновление. `versionCode` в CI всегда равен `github.run_number`:
+
+```yaml
+./gradlew -PamneziawgVersionCode=${{ github.run_number }} assembleDebug assembleRelease
+```
+
+Поэтому для любого релиза `versionCode == N == номер тега v<N>`. На этом сравнении
+работает автообновление: приложение показывает плашку, если `N` больше установленного
+`versionCode`. Локальные сборки используют значение из `gradle.properties` и не
+предназначены для проверки обновлений.
+
+## Автообновление
+
+В релиз обязательно попадает подписанный `ui-release.apk`: `UpdateInstaller` скачивает
+именно его и сверяет подпись с установленным приложением. Менять ключ подписи нельзя —
+иначе обновление поверх старой версии не установится.

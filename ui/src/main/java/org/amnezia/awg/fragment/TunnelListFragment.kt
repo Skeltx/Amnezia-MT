@@ -4,6 +4,7 @@
  */
 package org.amnezia.awg.fragment
 
+import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Resources
@@ -29,9 +30,11 @@ import com.google.zxing.qrcode.QRCodeReader
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import org.amnezia.awg.Application
+import org.amnezia.awg.BuildConfig
 import org.amnezia.awg.R
 import org.amnezia.awg.activity.RoutingActivity
 import org.amnezia.awg.activity.TunnelCreatorActivity
+import org.amnezia.awg.activity.UpdateActivity
 import org.amnezia.awg.databinding.ObservableKeyedRecyclerViewAdapter.RowConfigurationHandler
 import org.amnezia.awg.databinding.TunnelListFragmentBinding
 import org.amnezia.awg.databinding.TunnelListItemBinding
@@ -39,6 +42,7 @@ import org.amnezia.awg.engine.RoutingRulesStore
 import org.amnezia.awg.model.ObservableTunnel
 import org.amnezia.awg.util.AwgProfile
 import org.amnezia.awg.util.ErrorMessages
+import org.amnezia.awg.update.UpdateChecker
 import org.amnezia.awg.util.QrCodeFromFileScanner
 import org.amnezia.awg.util.TunnelImporter
 import org.amnezia.awg.widget.MultiselectableRelativeLayout
@@ -143,6 +147,55 @@ class TunnelListFragment : BaseFragment() {
     override fun onResume() {
         super.onResume()
         updateRouteSummary()
+        showUpdateBannerIfNeeded()
+    }
+
+    /**
+     * Shows a tappable banner above the tunnel list when a newer GitHub release exists. The result
+     * is cached, so the banner survives a restart without hitting the API on every launch; failed
+     * checks (offline, dead VPN) are simply retried on the next resume.
+     */
+    private fun showUpdateBannerIfNeeded() {
+        if (BuildConfig.DEBUG) return
+        val prefs = requireContext().getSharedPreferences(UPDATE_PREFS, Context.MODE_PRIVATE)
+        val current = UpdateChecker.currentBuild(requireContext())
+        val cachedBuild = prefs.getInt(KEY_AVAILABLE_BUILD, 0)
+        val cachedVersion = prefs.getString(KEY_AVAILABLE_VERSION, null)
+        if (cachedBuild > current && cachedVersion != null) showUpdateBanner(cachedVersion)
+
+        val lastCheck = prefs.getLong(KEY_LAST_CHECK, 0L)
+        if (System.currentTimeMillis() - lastCheck < DAY_MS) return
+        viewLifecycleOwner.lifecycleScope.launch {
+            val result = runCatching { UpdateChecker.check(requireContext()) }
+            result.onSuccess { update ->
+                prefs.edit().putLong(KEY_LAST_CHECK, System.currentTimeMillis()).apply()
+                if (update == null) {
+                    prefs.edit()
+                        .remove(KEY_AVAILABLE_BUILD)
+                        .remove(KEY_AVAILABLE_VERSION)
+                        .apply()
+                    binding?.updateBanner?.isVisible = false
+                } else {
+                    prefs.edit()
+                        .putInt(KEY_AVAILABLE_BUILD, update.build)
+                        .putString(KEY_AVAILABLE_VERSION, update.versionName)
+                        .apply()
+                    showUpdateBanner(update.versionName)
+                }
+            }
+        }
+    }
+
+    private fun showUpdateBanner(versionName: String) {
+        val binding = binding ?: return
+        binding.updateBanner.isVisible = true
+        binding.updateBannerTitle.text = getString(R.string.update_banner_title, versionName)
+        binding.updateBanner.setOnClickListener {
+            startActivity(
+                Intent(requireContext(), UpdateActivity::class.java)
+                    .putExtra(UpdateActivity.EXTRA_AUTO_DOWNLOAD, true),
+            )
+        }
     }
 
     override fun onTunnelStateChanged() {
@@ -389,5 +442,10 @@ class TunnelListFragment : BaseFragment() {
     companion object {
         private const val CHECKED_ITEMS = "CHECKED_ITEMS"
         private const val TAG = "AmneziaWG/TunnelListFragment"
+        private const val UPDATE_PREFS = "updates"
+        private const val KEY_LAST_CHECK = "last_check"
+        private const val KEY_AVAILABLE_BUILD = "available_build"
+        private const val KEY_AVAILABLE_VERSION = "available_version"
+        private const val DAY_MS = 24L * 60 * 60 * 1000
     }
 }

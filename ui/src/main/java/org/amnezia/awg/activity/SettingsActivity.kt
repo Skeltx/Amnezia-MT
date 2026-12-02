@@ -14,11 +14,13 @@ import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import org.amnezia.awg.Application
+import org.amnezia.awg.BuildConfig
 import org.amnezia.awg.QuickTileService
 import org.amnezia.awg.R
 import org.amnezia.awg.backend.AwgQuickBackend
 import org.amnezia.awg.preference.PreferencesPreferenceDataStore
 import org.amnezia.awg.theme.ThemeApplier
+import org.amnezia.awg.update.UpdateChecker
 import org.amnezia.awg.util.AdminKnobs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -53,7 +55,8 @@ class SettingsActivity : AppCompatActivity() {
         override fun onCreatePreferences(savedInstanceState: Bundle?, key: String?) {
             preferenceManager.preferenceDataStore = PreferencesPreferenceDataStore(lifecycleScope, Application.getPreferencesDataStore())
             addPreferencesFromResource(R.xml.preferences)
-            preferenceScreen.initialExpandedChildrenCount = 12
+            // Keep "Обновления" visible without expanding the "Дополнительно" footer.
+            preferenceScreen.initialExpandedChildrenCount = 13
 
             preferenceManager.findPreference<Preference>("theme")?.setOnPreferenceClickListener {
                 startActivity(Intent(requireContext(), ThemesActivity::class.java))
@@ -62,6 +65,11 @@ class SettingsActivity : AppCompatActivity() {
 
             preferenceManager.findPreference<Preference>("plugins")?.setOnPreferenceClickListener {
                 startActivity(Intent(requireContext(), PluginsActivity::class.java))
+                true
+            }
+
+            preferenceManager.findPreference<Preference>("updates")?.setOnPreferenceClickListener {
+                startActivity(Intent(requireContext(), UpdateActivity::class.java))
                 true
             }
 
@@ -111,6 +119,11 @@ class SettingsActivity : AppCompatActivity() {
             super.onResume()
             preferenceManager.findPreference<Preference>("theme")?.summary =
                 ThemeApplier.active().title(requireContext())
+            preferenceManager.findPreference<Preference>("updates")?.summary = getString(
+                R.string.update_current,
+                BuildConfig.VERSION_NAME,
+                UpdateChecker.currentBuild(requireContext()),
+            )
         }
     }
 }

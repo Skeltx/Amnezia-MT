@@ -412,4 +412,28 @@
         <item quantity="many">%d правил</item>
         <item quantity="other">%d правила</item>
     </plurals>
+
+    <!-- Обновления -->
+    <string name="update_title">Обновления</string>
+    <string name="update_settings_summary">Проверить обновления вручную; при запуске приложение проверяет их само</string>
+    <string name="update_current">Установлено: %1$s (сборка %2$d)</string>
+    <string name="update_checking">Проверка обновлений…</string>
+    <string name="update_latest">У вас последняя версия.</string>
+    <string name="update_available">Доступна версия %1$s (сборка %2$d).</string>
+    <string name="update_available_title">Доступно обновление</string>
+    <string name="update_banner_title">Вышло обновление Amnezia MT %1$s</string>
+    <string name="update_banner_subtitle">Нажмите, чтобы скачать и установить</string>
+    <string name="update_banner_arrow">&#8250;</string>
+    <string name="update_downloading_start">Загрузка…</string>
+    <string name="update_download">Скачать и установить</string>
+    <string name="update_retry">Проверить снова</string>
+    <string name="update_downloading">Загрузка… %1$d%%</string>
+    <string name="update_error">Не удалось проверить обновления: %1$s</string>
+    <string name="update_signature_error">Подпись загруженного APK не совпадает с установленной. Установка отменена.</string>
+    <string name="update_permission_needed">Разрешите установку приложений из Amnezia MT и попробуйте снова.</string>
+    <string name="update_debug_build">Обновление доступно только в release-сборке.</string>
+    <string name="update_install_started">Открыт системный установщик.</string>
+    <string name="update_notes_title">Что нового</string>
+    <string name="update_later">Позже</string>
+    <string name="update_now">Обновить</string>
 </resources>

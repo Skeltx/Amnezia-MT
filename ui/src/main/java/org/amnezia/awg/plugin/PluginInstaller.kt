@@ -27,6 +27,13 @@ import java.net.URL
 object PluginInstaller {
     private const val TIMEOUT_MS = 15_000
 
+    /**
+     * Official catalog lives in the main project under `plugins/plugins.json`. The app downloads
+     * it once on first launch, so no rule packs are bundled in the APK.
+     */
+    const val OFFICIAL_CATALOG_URL =
+        "https://raw.githubusercontent.com/Skeltx/Amnezia-MT/HEAD/plugins/plugins.json"
+
     suspend fun install(source: String): List<RoutingPlugin> = withContext(Dispatchers.IO) {
         val url = resolve(source) ?: throw IllegalArgumentException("unsupported source")
         val body = fetch(url)

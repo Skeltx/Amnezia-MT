@@ -272,6 +272,8 @@
     <string name="import_disclaimer">Убедитесь, что вы получили файл конфигурации в надёжном источнике.\n\nОфициальные сервисы Amnezia доступны только на сайте <a href="https://storage.googleapis.com/amnezia/amnezia.org">amnezia.org</a>\n</string>
     <string name="tunnel_status_connected">Подключено</string>
     <string name="tunnel_status_connecting">Подключение…</string>
+    <string name="awg_subtitle">AmneziaWG</string>
+    <string name="awg_profile_subtitle">AmneziaWG %1$s</string>
     <!-- Connection check -->
     <string name="connection_unknown">Соединение: —</string>
     <string name="connection_checking">Проверка…</string>
@@ -391,6 +393,7 @@
     <string name="plugins_installed">Установленные</string>
     <string name="plugins_summary">Наборы правил с GitHub. По умолчанию ничего не установлено.</string>
     <string name="plugins_empty">Плагины не установлены. Добавьте репозиторий с plugins.json с GitHub — плагины не входят в приложение, это наборы правил маршрутизации.</string>
+    <string name="plugins_loading_catalog">Загрузка каталога плагинов с GitHub…</string>
     <string name="plugin_add_github">Добавить с GitHub</string>
     <string name="plugin_source_hint">Репозиторий или ссылка на plugins.json</string>
     <string name="plugin_source_help">Например, Skeltx/amnezia-mt-plugins или прямая ссылка на plugins.json. Плагин только добавляет правила маршрутизации: пускает мимо VPN или блокирует приложения, домены и IP.</string>

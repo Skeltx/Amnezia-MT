@@ -124,4 +124,16 @@ object UserKnobs {
                 it[RUNNING_TUNNELS] = runningTunnels
         }
     }
+
+    private val PLUGINS_SEEDED = booleanPreferencesKey("plugins_seeded")
+    val pluginsSeeded: Flow<Boolean>
+        get() = Application.getPreferencesDataStore().data.map {
+            it[PLUGINS_SEEDED] ?: false
+        }
+
+    suspend fun setPluginsSeeded(seeded: Boolean) {
+        Application.getPreferencesDataStore().edit {
+            it[PLUGINS_SEEDED] = seeded
+        }
+    }
 }

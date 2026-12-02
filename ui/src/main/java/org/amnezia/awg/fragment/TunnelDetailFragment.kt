@@ -24,6 +24,7 @@ import org.amnezia.awg.databinding.TunnelDetailPeerBinding
 import org.amnezia.awg.engine.ClashApi
 import org.amnezia.awg.engine.SingBoxConfigBuilder
 import org.amnezia.awg.model.ObservableTunnel
+import org.amnezia.awg.util.AwgProfile
 import org.amnezia.awg.util.QuantityFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -129,6 +130,12 @@ class TunnelDetailFragment : BaseFragment(), MenuProvider {
     override fun onSelectedTunnelChanged(oldTunnel: ObservableTunnel?, newTunnel: ObservableTunnel?) {
         val binding = binding ?: return
         binding.tunnel = newTunnel
+        val profile = AwgProfile.fromName(newTunnel?.name)
+        binding.detailHeroSubtitle.text = if (profile == null) {
+            getString(R.string.awg_subtitle)
+        } else {
+            getString(R.string.awg_profile_subtitle, profile.label)
+        }
         if (newTunnel == null) {
             binding.config = null
         } else {

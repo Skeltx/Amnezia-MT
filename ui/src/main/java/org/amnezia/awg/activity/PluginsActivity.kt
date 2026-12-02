@@ -20,6 +20,7 @@ import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.amnezia.awg.Application
 import org.amnezia.awg.R
@@ -28,6 +29,7 @@ import org.amnezia.awg.plugin.PluginInstaller
 import org.amnezia.awg.plugin.PluginRepository
 import org.amnezia.awg.plugin.RoutingPlugin
 import org.amnezia.awg.theme.ThemeApplier
+import org.amnezia.awg.util.UserKnobs
 
 /**
  * Routing plugin manager. Plugins are rule packs downloaded from GitHub (a `plugins.json` pack);
@@ -37,6 +39,7 @@ import org.amnezia.awg.theme.ThemeApplier
 class PluginsActivity : AppCompatActivity() {
     private lateinit var adapter: PluginAdapter
     private lateinit var addButton: ExtendedFloatingActionButton
+    private var seeding = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         ThemeApplier.apply(this)
@@ -59,6 +62,7 @@ class PluginsActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         reload()
+        seedOfficialCatalogIfNeeded()
     }
 
     private fun reload() {
@@ -66,11 +70,41 @@ class PluginsActivity : AppCompatActivity() {
         rows += Row.Header(getString(R.string.plugins_installed))
         val installed = PluginRepository.installed()
         if (installed.isEmpty()) {
-            rows += Row.Note(getString(R.string.plugins_empty))
+            rows += Row.Note(
+                getString(if (seeding) R.string.plugins_loading_catalog else R.string.plugins_empty),
+            )
         } else {
             installed.forEach { rows += Row.Item(it) }
         }
         adapter.submit(rows)
+    }
+
+    /**
+     * Known plugins live in `plugins/plugins.json` in the main repository. Install the catalog
+     * once, on the first visit, so the list is never empty on a fresh install. Failures (offline,
+     * dead VPN) are retried on the next visit because the "seeded" flag stays false.
+     */
+    private fun seedOfficialCatalogIfNeeded() {
+        if (seeding) return
+        lifecycleScope.launch {
+            if (UserKnobs.pluginsSeeded.first()) return@launch
+            if (PluginRepository.installed().isNotEmpty()) {
+                UserKnobs.setPluginsSeeded(true)
+                return@launch
+            }
+            seeding = true
+            reload()
+            try {
+                PluginInstaller.install(PluginInstaller.OFFICIAL_CATALOG_URL)
+                UserKnobs.setPluginsSeeded(true)
+                reloadRouting()
+            } catch (e: Throwable) {
+                android.util.Log.w("AmneziaWG/Plugins", "official catalog failed", e)
+            } finally {
+                seeding = false
+                reload()
+            }
+        }
     }
 
     private fun setEnabled(plugin: RoutingPlugin, enabled: Boolean) {

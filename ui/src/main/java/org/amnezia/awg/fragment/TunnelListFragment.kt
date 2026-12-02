@@ -5,6 +5,7 @@
 package org.amnezia.awg.fragment
 
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.content.res.Resources
 import android.os.Bundle
 import android.util.Log
@@ -21,6 +22,7 @@ import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.view.ActionMode
+import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.snackbar.Snackbar
 import com.google.zxing.qrcode.QRCodeReader
@@ -35,6 +37,7 @@ import org.amnezia.awg.databinding.TunnelListFragmentBinding
 import org.amnezia.awg.databinding.TunnelListItemBinding
 import org.amnezia.awg.engine.RoutingRulesStore
 import org.amnezia.awg.model.ObservableTunnel
+import org.amnezia.awg.util.AwgProfile
 import org.amnezia.awg.util.ErrorMessages
 import org.amnezia.awg.util.QrCodeFromFileScanner
 import org.amnezia.awg.util.TunnelImporter
@@ -217,6 +220,12 @@ class TunnelListFragment : BaseFragment() {
         binding!!.rowConfigurationHandler = object : RowConfigurationHandler<TunnelListItemBinding, ObservableTunnel> {
             override fun onConfigureRow(binding: TunnelListItemBinding, item: ObservableTunnel, position: Int) {
                 binding.fragment = this@TunnelListFragment
+                val profile = AwgProfile.fromName(item.name)
+                binding.tunnelIcon.backgroundTintList = profile?.let { ColorStateList.valueOf(it.color) }
+                binding.tunnelIconGlyph.isVisible = profile == null
+                binding.tunnelVersion.isVisible = profile != null
+                binding.tunnelVersion.text = profile?.label
+                profile?.let { binding.tunnelVersion.setTextColor(it.textColor) }
                 binding.root.setOnClickListener {
                     if (actionMode == null) {
                         selectedTunnel = item

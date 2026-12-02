@@ -314,6 +314,8 @@
     <string name="import_disclaimer">Ensure that you obtained the configuration file from a trusted source.\n\nOfficial Amnezia services are available only at <a href="https://amnezia.org">amnezia.org</a>\n</string>
     <string name="tunnel_status_connected">Connected</string>
     <string name="tunnel_status_connecting">Connecting…</string>
+    <string name="awg_subtitle">AmneziaWG</string>
+    <string name="awg_profile_subtitle">AmneziaWG %1$s</string>
 
     <!-- Connection check -->
     <string name="connection_unknown">Connection: —</string>
@@ -365,6 +367,7 @@
     <string name="plugins_installed">Installed</string>
     <string name="plugins_summary">Rule packs from GitHub. Nothing is bundled by default.</string>
     <string name="plugins_empty">No plugins installed. Add a plugins.json repository from GitHub — plugins are rule packs and are not bundled with the app.</string>
+    <string name="plugins_loading_catalog">Loading the plugin catalog from GitHub…</string>
     <string name="plugin_add_github">Add from GitHub</string>
     <string name="plugin_source_hint">Repository or plugins.json link</string>
     <string name="plugin_source_help">For example Skeltx/amnezia-mt-plugins or a direct plugins.json link. A plugin only adds routing rules: bypass the VPN or block matching apps, domains and IPs.</string>

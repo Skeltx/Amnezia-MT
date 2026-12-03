@@ -172,7 +172,7 @@ class LogViewerActivity : AppCompatActivity() {
         withContext(Dispatchers.IO) {
             try {
                 outputFile = downloadsFileSaver.save("amneziawg-log.txt", "text/plain", true)
-                outputFile?.outputStream?.write(rawLogBytes())
+                outputFile?.outputStream?.use { it.write(rawLogBytes()) }
             } catch (e: Throwable) {
                 outputFile?.delete()
                 exception = e
@@ -373,7 +373,7 @@ class LogViewerActivity : AppCompatActivity() {
             val log = logForUri(uri) ?: return null
             return openPipeHelper(uri, "text/plain", null, log) { output, _, _, _, l ->
                 try {
-                    FileOutputStream(output.fileDescriptor).write(l!!)
+                    FileOutputStream(output.fileDescriptor).use { it.write(l!!) }
                 } catch (_: Throwable) {
                 }
             }

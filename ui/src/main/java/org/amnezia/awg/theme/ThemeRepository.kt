@@ -7,6 +7,8 @@ package org.amnezia.awg.theme
 import org.amnezia.awg.Application
 import org.json.JSONObject
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 /**
  * Built-in presets plus the themes the user installed from GitHub. Installed themes live as
@@ -39,8 +41,19 @@ object ThemeRepository {
     fun install(preset: ThemePreset): ThemePreset {
         require(idPattern.matches(preset.id)) { "invalid theme id" }
         require(!isBuiltIn(preset.id)) { "theme id is reserved" }
-        File(themesDir(), "${preset.id}.json").writeText(preset.toJson().toString(2))
+        writeAtomically(File(themesDir(), "${preset.id}.json"), preset.toJson().toString(2))
         return preset
+    }
+
+    private fun writeAtomically(target: File, content: String) {
+        val temp = File(target.parentFile, "${target.name}.tmp")
+        temp.writeText(content)
+        Files.move(
+            temp.toPath(),
+            target.toPath(),
+            StandardCopyOption.REPLACE_EXISTING,
+            StandardCopyOption.ATOMIC_MOVE,
+        )
     }
 
     fun remove(id: String): Boolean {

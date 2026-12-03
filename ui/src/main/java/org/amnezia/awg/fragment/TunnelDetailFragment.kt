@@ -43,7 +43,7 @@ class TunnelDetailFragment : BaseFragment(), MenuProvider {
 
     private var binding: TunnelDetailFragmentBinding? = null
     private var lastState = Tunnel.State.TOGGLE
-    private var timerActive = true
+    private var statsJob: Job? = null
     private var checkJob: Job? = null
 
     /** Runs the end-to-end check for the current tunnel (bound from the hero card). */
@@ -118,9 +118,9 @@ class TunnelDetailFragment : BaseFragment(), MenuProvider {
 
     override fun onResume() {
         super.onResume()
-        timerActive = true
-        lifecycleScope.launch {
-            while (timerActive) {
+        statsJob?.cancel()
+        statsJob = viewLifecycleOwner.lifecycleScope.launch {
+            while (true) {
                 updateStats()
                 delay(1000)
             }
@@ -152,7 +152,8 @@ class TunnelDetailFragment : BaseFragment(), MenuProvider {
     }
 
     override fun onStop() {
-        timerActive = false
+        statsJob?.cancel()
+        statsJob = null
         super.onStop()
     }
 

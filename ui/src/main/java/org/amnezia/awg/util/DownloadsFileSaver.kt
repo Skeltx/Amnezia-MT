@@ -41,7 +41,11 @@ class DownloadsFileSaver(private val context: ComponentActivity) {
         withContext(Dispatchers.IO) {
             val contentResolver = context.contentResolver
             if (overwriteExisting)
-                contentResolver.delete(MediaStore.Downloads.EXTERNAL_CONTENT_URI, String.format("%s = ?", MediaColumns.DISPLAY_NAME), arrayOf(name))
+                contentResolver.delete(
+                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                    "${MediaColumns.DISPLAY_NAME} = ? AND ${MediaColumns.OWNER_PACKAGE_NAME} = ?",
+                    arrayOf(name, context.packageName),
+                )
             val contentValues = ContentValues()
             contentValues.put(MediaColumns.DISPLAY_NAME, name)
             contentValues.put(MediaColumns.MIME_TYPE, mimeType)
@@ -77,7 +81,12 @@ class DownloadsFileSaver(private val context: ComponentActivity) {
         withContext(Dispatchers.Main.immediate) {
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
                 activityResult.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                val granted = futureGrant.await()
+                val granted = try {
+                    futureGrant.await()
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    futureGrant = CompletableDeferred()
+                    throw e
+                }
                 if (!granted) {
                     futureGrant = CompletableDeferred()
                     return@withContext null

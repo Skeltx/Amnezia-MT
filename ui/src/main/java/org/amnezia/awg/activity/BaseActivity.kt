@@ -40,24 +40,29 @@ abstract class BaseActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         ThemeApplier.apply(this)
-        super.onCreate(savedInstanceState)
 
-        // Restore the saved tunnel if there is one; otherwise grab it from the arguments.
+        // Restore the saved tunnel before fragments are recreated. Otherwise the editor's
+        // onViewStateRestored sees selectedTunnel == null and treats an existing tunnel as new,
+        // which creates a duplicate (or fails with "already exists") after rotation.
         val savedTunnelName = when {
             savedInstanceState != null -> savedInstanceState.getString(KEY_SELECTED_TUNNEL)
             intent != null -> intent.getStringExtra(KEY_SELECTED_TUNNEL)
             else -> null
         }
         if (savedTunnelName != null) {
+            selectedTunnel = Application.getTunnelManager().findTunnel(savedTunnelName)
+        }
+
+        super.onCreate(savedInstanceState)
+
+        if (savedTunnelName == null || selectedTunnel != null) {
+            created = true
+        } else {
+            // The initial disk scan has not finished yet; fall back to the asynchronous lookup.
             lifecycleScope.launch {
-                val tunnel = Application.getTunnelManager().getTunnels()[savedTunnelName]
-                if (tunnel == null)
-                    created = true
-                selectedTunnel = tunnel
+                selectedTunnel = Application.getTunnelManager().getTunnels()[savedTunnelName]
                 created = true
             }
-        } else {
-            created = true
         }
     }
 

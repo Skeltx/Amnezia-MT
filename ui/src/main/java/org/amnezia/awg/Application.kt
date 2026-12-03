@@ -32,7 +32,9 @@ import org.amnezia.awg.util.ToolsInstaller
 import org.amnezia.awg.util.UserKnobs
 import org.amnezia.awg.util.applicationScope
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
@@ -47,7 +49,11 @@ import java.util.Locale
 
 class Application : android.app.Application() {
     private val futureBackend = CompletableDeferred<Backend>()
-    private val coroutineScope = CoroutineScope(Job() + Dispatchers.Main.immediate)
+    private val coroutineScope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Main.immediate + CoroutineExceptionHandler { _, throwable ->
+            Log.e(TAG, "Uncaught coroutine failure", throwable)
+        },
+    )
     private var backend: Backend? = null
     private lateinit var rootShell: RootShell
     private lateinit var preferencesDataStore: DataStore<Preferences>
@@ -147,6 +153,7 @@ class Application : android.app.Application() {
                 networkState.bindNetworkListener()
             } catch (e: Throwable) {
                 Log.e(TAG, Log.getStackTraceString(e))
+                futureBackend.completeExceptionally(e)
             }
         }
 

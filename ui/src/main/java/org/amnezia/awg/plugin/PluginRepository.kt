@@ -7,6 +7,8 @@ package org.amnezia.awg.plugin
 import org.amnezia.awg.Application
 import org.json.JSONObject
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 /**
  * Installed plugin packs, one JSON file per plugin in `filesDir/plugins`. Nothing is bundled
@@ -51,6 +53,14 @@ object PluginRepository {
     }
 
     private fun write(plugin: RoutingPlugin) {
-        File(pluginsDir(), "${plugin.id}.json").writeText(plugin.toJson().toString(2))
+        val target = File(pluginsDir(), "${plugin.id}.json")
+        val temp = File(target.parentFile, "${target.name}.tmp")
+        temp.writeText(plugin.toJson().toString(2))
+        Files.move(
+            temp.toPath(),
+            target.toPath(),
+            StandardCopyOption.REPLACE_EXISTING,
+            StandardCopyOption.ATOMIC_MOVE,
+        )
     }
 }

@@ -22,10 +22,23 @@ object SingBoxConfigBuilder {
         clashPort: Int = 0,
         systemDns: String? = null,
         pluginRules: List<RoutingRule> = emptyList(),
+        clashSecret: String = "",
     ): String {
         require(active.isNotEmpty()) { "no active tunnels" }
 
-        val tags = active.keys.associateWith { tunnelTag(it) }
+        // Sanitising alone is not injective ("a.b" and "a_b" both become "tunnel_a_b"), so make
+        // the tags unique explicitly. Duplicate endpoint tags make sing-box reject the whole config.
+        val usedTags = mutableSetOf<String>()
+        val tags = active.keys.associateWith { name ->
+            val base = tunnelTag(name)
+            var candidate = base
+            var suffix = 2
+            while (!usedTags.add(candidate)) {
+                candidate = "${base}_$suffix"
+                suffix++
+            }
+            candidate
+        }
         // A config with only IPv4 addresses cannot carry IPv6 through its WireGuard endpoint.
         // Keep such a profile IPv4-only instead of failing every AAAA connection with
         // "missing IPv6 local address".
@@ -57,7 +70,19 @@ object SingBoxConfigBuilder {
         // through this tunnel" behaviour. With several tunnels and no rules we stay on direct:
         // otherwise all traffic would silently go through an arbitrary first tunnel and a dead
         // server would look like "the VPN broke the internet".
-        if (userRules.none { it.enabled } && defaultOutbound == "direct" && active.size == 1) {
+        //
+        // The same applies when the only user rules *exclude* apps from the tunnel: otherwise
+        // there would be no traffic routed to the tunnel at all, and the TUN would send everything
+        // straight to `direct` while the UI still reports "connected" (a silent leak).
+        val enabledUserRules = userRules.filter { it.enabled }
+        val userAppRoutesToTunnel = enabledUserRules.any { rule ->
+            rule.type == RoutingRuleType.APP &&
+                rule.outbound.trim() !in setOf("direct", "block") &&
+                tags.containsKey(rule.outbound.trim())
+        }
+        if (defaultOutbound == "direct" && active.size == 1 &&
+            enabledUserRules.none { it.type != RoutingRuleType.APP } && !userAppRoutesToTunnel
+        ) {
             defaultOutbound = active.keys.first()
         }
 
@@ -75,10 +100,11 @@ object SingBoxConfigBuilder {
         // The Clash API is the only source of traffic counters and per-endpoint delay tests
         // available in libbox. It listens on localhost only, on a random port per start.
         if (clashPort > 0) {
-            root.put("experimental", JSONObject().put(
-                "clash_api",
-                JSONObject().put("external_controller", "127.0.0.1:$clashPort"),
-            ))
+            val clash = JSONObject().put("external_controller", "127.0.0.1:$clashPort")
+            // Any app on the device can reach localhost, so protect the control API with a
+            // per-session bearer token instead of exposing /connections and /proxies publicly.
+            if (clashSecret.isNotBlank()) clash.put("secret", clashSecret)
+            root.put("experimental", JSONObject().put("clash_api", clash))
         }
 
         root.put("dns", JSONObject().apply {
@@ -130,41 +156,46 @@ object SingBoxConfigBuilder {
             if (!rule.enabled) continue
             val target = rule.target.trim()
             if (target.isEmpty()) continue
+            val outbound = rule.outbound.trim()
 
             when (rule.type) {
                 RoutingRuleType.APP -> {
-                    if (rule.outbound == "direct") {
+                    if (outbound == "direct") {
                         directApps += target
                         routeRules.put(routeRule(
                             JSONObject().put("package_name", JSONArray().put(target)),
-                            rule.outbound,
+                            outbound,
                         ))
                     } else {
                         tunnelApps += target
-                        if (rule.outbound == "block" || tags.containsKey(rule.outbound)) {
+                        if (outbound == "block" || tags.containsKey(outbound)) {
                             routeRules.put(routeRule(
                                 JSONObject().put("package_name", JSONArray().put(target)),
-                                rule.outbound,
+                                outbound,
                             ))
                         }
                     }
                 }
 
                 RoutingRuleType.DOMAIN -> {
-                    if (rule.outbound == "block" || rule.outbound == "direct" ||
-                        tags.containsKey(rule.outbound)
+                    if (outbound == "block" || outbound == "direct" ||
+                        tags.containsKey(outbound)
                     ) {
-                        routeRules.put(routeRule(domainMatcher(target), rule.outbound))
+                        routeRules.put(routeRule(domainMatcher(target), outbound))
                     }
                 }
 
                 RoutingRuleType.IP -> {
-                    if (rule.outbound == "block" || rule.outbound == "direct" ||
-                        tags.containsKey(rule.outbound)
+                    // sing-box rejects the whole config for a bare address ("1.2.3.4" is not a
+                    // valid ip_cidr), so normalise it and drop obviously malformed values instead
+                    // of poisoning every tunnel.
+                    val cidr = normalizeCidr(target) ?: continue
+                    if (outbound == "block" || outbound == "direct" ||
+                        tags.containsKey(outbound)
                     ) {
                         routeRules.put(routeRule(
-                            JSONObject().put("ip_cidr", JSONArray().put(target)),
-                            rule.outbound,
+                            JSONObject().put("ip_cidr", JSONArray().put(cidr)),
+                            outbound,
                         ))
                     }
                 }
@@ -205,7 +236,7 @@ object SingBoxConfigBuilder {
 
         val endpoints = JSONArray()
         for ((name, config) in active) {
-            endpoints.put(endpoint(tags.getValue(name), config, hasIpv6))
+            endpoints.put(endpoint(tags.getValue(name), config))
         }
         root.put("endpoints", endpoints)
         root.put("outbounds", JSONArray().apply {
@@ -257,8 +288,30 @@ object SingBoxConfigBuilder {
         return matcher
     }
 
-    private fun endpoint(tag: String, config: Config, allowIpv6: Boolean): JSONObject {
+    /**
+     * Accepts an IPv4/IPv6 address or CIDR and returns a value sing-box understands.
+     * Bare hosts are expanded to /32 or /128; malformed input returns null and is skipped.
+     */
+    private fun normalizeCidr(raw: String): String? {
+        val value = raw.trim()
+        if (value.isEmpty()) return null
+        val address = value.substringBefore('/')
+        val isV4 = Regex("""^\d{1,3}(\.\d{1,3}){3}$""").matches(address)
+        val isV6 = address.contains(':') && Regex("""^[0-9a-fA-F:.]+$""").matches(address)
+        if (!isV4 && !isV6) return null
+        if ('/' in value) {
+            val prefix = value.substringAfter('/').toIntOrNull() ?: return null
+            if (prefix !in 0..(if (isV4) 32 else 128)) return null
+            return value
+        }
+        return "$value/${if (isV4) 32 else 128}"
+    }
+
+    private fun endpoint(tag: String, config: Config): JSONObject {
         val iface = config.getInterface()
+        // Each endpoint must decide for itself: a mixed setup may contain an IPv4-only profile
+        // next to an IPv6 one, and a v4-only endpoint must not advertise ::/0.
+        val allowIpv6 = iface.getAddresses().any { it.getAddress() is java.net.Inet6Address }
         val endpoint = JSONObject()
         endpoint.put("type", "wireguard")
         endpoint.put("tag", tag)

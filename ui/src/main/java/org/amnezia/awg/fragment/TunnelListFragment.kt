@@ -234,9 +234,10 @@ class TunnelListFragment : BaseFragment() {
     }
 
     override fun onSelectedTunnelChanged(oldTunnel: ObservableTunnel?, newTunnel: ObservableTunnel?) {
-        binding ?: return
-        lifecycleScope.launch {
+        val binding = binding ?: return
+        viewLifecycleOwner.lifecycleScope.launch {
             val tunnels = Application.getTunnelManager().getTunnels()
+            if (binding !== this@TunnelListFragment.binding) return@launch
             if (newTunnel != null) viewForTunnel(newTunnel, tunnels)?.setSingleSelected(true)
             if (oldTunnel != null) viewForTunnel(oldTunnel, tunnels)?.setSingleSelected(false)
         }
@@ -257,11 +258,12 @@ class TunnelListFragment : BaseFragment() {
 
     override fun onViewStateRestored(savedInstanceState: Bundle?) {
         super.onViewStateRestored(savedInstanceState)
-        binding ?: return
-        binding!!.fragment = this
-        lifecycleScope.launch {
+        val binding = binding ?: return
+        binding.fragment = this
+        viewLifecycleOwner.lifecycleScope.launch {
             val tunnels = Application.getTunnelManager().getTunnels()
-            binding!!.tunnels = tunnels
+            if (binding !== this@TunnelListFragment.binding) return@launch
+            binding.tunnels = tunnels
             // On tablets the list lives next to an empty detail pane, so open the first tunnel
             // instead of leaving half of the screen unused.
             if (resources.configuration.smallestScreenWidthDp >= 600 &&
@@ -270,7 +272,7 @@ class TunnelListFragment : BaseFragment() {
                 selectedTunnel = tunnels[0]
             }
         }
-        binding!!.rowConfigurationHandler = object : RowConfigurationHandler<TunnelListItemBinding, ObservableTunnel> {
+        binding.rowConfigurationHandler = object : RowConfigurationHandler<TunnelListItemBinding, ObservableTunnel> {
             override fun onConfigureRow(binding: TunnelListItemBinding, item: ObservableTunnel, position: Int) {
                 binding.fragment = this@TunnelListFragment
                 val profile = AwgProfile.fromName(item.name)
@@ -314,6 +316,7 @@ class TunnelListFragment : BaseFragment() {
 
     private inner class ActionModeListener : ActionMode.Callback {
         val checkedItems: MutableCollection<Int> = HashSet()
+        private val checkedNames = HashMap<Int, String>()
         private var resources: Resources? = null
 
         fun getCheckedItems(): ArrayList<Int> {
@@ -334,7 +337,11 @@ class TunnelListFragment : BaseFragment() {
                         try {
                             val tunnels = Application.getTunnelManager().getTunnels()
                             val tunnelsToDelete = ArrayList<ObservableTunnel>()
-                            for (position in copyCheckedItems) tunnelsToDelete.add(tunnels[position])
+                            for (position in copyCheckedItems) {
+                                val name = checkedNames[position]
+                                val tunnel = if (name != null) tunnels.find { it.name == name } else tunnels.getOrNull(position)
+                                if (tunnel != null) tunnelsToDelete.add(tunnel)
+                            }
                             val futures = tunnelsToDelete.map { async(SupervisorJob()) { it.deleteAsync() } }
                             onTunnelDeletionFinished(futures.awaitAll().size, null)
                         } catch (e: Throwable) {
@@ -342,6 +349,7 @@ class TunnelListFragment : BaseFragment() {
                         }
                     }
                     checkedItems.clear()
+                    checkedNames.clear()
                     mode.finish()
                     true
                 }
@@ -378,6 +386,7 @@ class TunnelListFragment : BaseFragment() {
             resources = null
             animateFab(binding?.createFab, true)
             checkedItems.clear()
+            checkedNames.clear()
             binding?.tunnelList?.adapter?.notifyDataSetChanged()
         }
 
@@ -389,8 +398,10 @@ class TunnelListFragment : BaseFragment() {
         fun setItemChecked(position: Int, checked: Boolean) {
             if (checked) {
                 checkedItems.add(position)
+                binding?.tunnels?.getOrNull(position)?.let { checkedNames[position] = it.name }
             } else {
                 checkedItems.remove(position)
+                checkedNames.remove(position)
             }
             val adapter = if (binding == null) null else binding!!.tunnelList.adapter
             if (actionMode == null && !checkedItems.isEmpty() && activity != null) {

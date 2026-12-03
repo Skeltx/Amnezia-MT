@@ -6,12 +6,14 @@ import org.amnezia.awg.backend.Statistics
 import org.amnezia.awg.backend.StatusCallback
 import org.amnezia.awg.backend.Tunnel
 import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
 import org.amnezia.awg.config.Config
 import org.amnezia.awg.plugin.PluginRepository
 import java.net.Inet4Address
 import java.util.LinkedHashMap
+import java.util.UUID
 
 /**
  * [Backend] implementation backed by sing-box-lx. Unlike the old wg-go backend it can keep
@@ -29,6 +31,9 @@ class SingBoxBackend(private val context: android.content.Context) : Backend {
      * keep the same config on reloads; 0 means the API is unavailable.
      */
     private var clashPort = 0
+
+    /** Random bearer token protecting the localhost Clash API from other apps. */
+    private val clashSecret: String = UUID.randomUUID().toString().replace("-", "")
 
     @Synchronized
     override fun getRunningTunnelNames(): Set<String> = active.keys.toSet()
@@ -48,9 +53,11 @@ class SingBoxBackend(private val context: android.content.Context) : Backend {
         val tag = SingBoxConfigBuilder.tunnelTag(tunnel.getName())
         val traffic = ClashApi.trafficFor(tag) ?: return statistics
         if (traffic.first == 0L && traffic.second == 0L) return statistics
-        for (peer in config.peers) {
-            statistics.addPeer(peer.publicKey, traffic.first, traffic.second, 0L)
-        }
+        // The Clash API reports aggregate bytes per endpoint, not per WireGuard peer. Attach the
+        // total to the first peer once so the UI's sum is right instead of multiplying it by the
+        // number of peers.
+        val peer = config.peers.firstOrNull() ?: return statistics
+        statistics.addPeer(peer.publicKey, traffic.first, traffic.second, 0L)
         return statistics
     }
 
@@ -117,6 +124,7 @@ class SingBoxBackend(private val context: android.content.Context) : Backend {
             ensureClashPort(),
             systemDnsServer(),
             pluginRules,
+            clashSecret,
         )
         EngineController.start(context, json)
         notifyStatus(true)
@@ -127,6 +135,7 @@ class SingBoxBackend(private val context: android.content.Context) : Backend {
         if (clashPort == 0) {
             clashPort = runCatching { java.net.ServerSocket(0).use { it.localPort } }.getOrDefault(0)
             ClashApi.port = clashPort
+            ClashApi.secret = clashSecret
         }
         return clashPort
     }
@@ -139,12 +148,18 @@ class SingBoxBackend(private val context: android.content.Context) : Backend {
     private fun systemDnsServer(): String? {
         return runCatching {
             val cm = context.getSystemService(ConnectivityManager::class.java) ?: return null
-            cm.allNetworks.asSequence()
-                .filter { it != cm.activeNetwork }
-                .mapNotNull { cm.getLinkProperties(it) }
-                .flatMap { it.dnsServers.asSequence() }
-                .filterIsInstance<Inet4Address>()
-                .firstOrNull()
+            val candidates = cm.allNetworks.filter { network ->
+                val caps = cm.getNetworkCapabilities(network) ?: return@filter false
+                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                    !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+            }
+            // Prefer the network Android currently uses; while the VPN is up that is our own TUN,
+            // so fall back to any real network instead of taking a random inactive one.
+            val network = cm.activeNetwork?.takeIf { it in candidates } ?: candidates.firstOrNull()
+            network?.let { cm.getLinkProperties(it) }
+                ?.dnsServers
+                ?.filterIsInstance<Inet4Address>()
+                ?.firstOrNull()
                 ?.hostAddress
         }.getOrNull()
     }

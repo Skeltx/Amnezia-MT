@@ -22,6 +22,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import java.io.BufferedReader
 import java.io.ByteArrayInputStream
+import java.io.IOException
+import java.io.InputStream
 import java.io.InputStreamReader
 import java.nio.charset.StandardCharsets
 import java.util.zip.ZipEntry
@@ -57,10 +59,13 @@ object TunnelImporter {
 
             if (isZip) {
                 ZipInputStream(contentResolver.openInputStream(uri)).use { zip ->
-                    val reader = BufferedReader(InputStreamReader(zip, StandardCharsets.UTF_8))
+                    val reader = BufferedReader(InputStreamReader(LimitedInputStream(zip, MAX_ARCHIVE_BYTES), StandardCharsets.UTF_8))
                     var entry: ZipEntry?
+                    var entryCount = 0
                     while (true) {
                         entry = zip.nextEntry ?: break
+                        if (++entryCount > MAX_ENTRY_COUNT)
+                            throw IOException(context.getString(R.string.import_archive_too_large))
                         name = entry.name
                         idx = name.lastIndexOf('/')
                         if (idx >= 0) {
@@ -149,4 +154,38 @@ object TunnelImporter {
     }
 
     private const val TAG = "AmneziaWG/TunnelImporter"
+    private const val MAX_ENTRY_COUNT = 256
+    private const val MAX_ARCHIVE_BYTES = 32L * 1024 * 1024
+}
+
+/** Fails once more than [limit] decompressed bytes are read, to stop zip bombs. */
+private class LimitedInputStream(private val delegate: InputStream, limit: Long) : InputStream() {
+    private var remaining = limit
+
+    override fun read(): Int {
+        val value = delegate.read()
+        if (value >= 0) consume(1)
+        return value
+    }
+
+    override fun read(b: ByteArray, off: Int, len: Int): Int {
+        val read = delegate.read(b, off, len)
+        if (read > 0) consume(read.toLong())
+        return read
+    }
+
+    override fun skip(n: Long): Long {
+        val skipped = delegate.skip(n)
+        if (skipped > 0) consume(skipped)
+        return skipped
+    }
+
+    override fun available() = delegate.available()
+
+    override fun close() = delegate.close()
+
+    private fun consume(bytes: Long) {
+        remaining -= bytes
+        if (remaining < 0) throw IOException("archive exceeds the decompressed size limit")
+    }
 }

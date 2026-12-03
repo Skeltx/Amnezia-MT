@@ -11,7 +11,9 @@ import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.progressindicator.LinearProgressIndicator
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.amnezia.awg.BuildConfig
 import org.amnezia.awg.R
 import org.amnezia.awg.theme.ThemeApplier
@@ -47,6 +49,11 @@ class UpdateActivity : AppCompatActivity() {
         findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
             .setNavigationOnClickListener { finish() }
         autoDownload = intent.getBooleanExtra(EXTRA_AUTO_DOWNLOAD, false)
+        if (savedInstanceState != null) {
+            autoDownloadStarted = savedInstanceState.getBoolean(KEY_AUTO_STARTED, false)
+            permissionRequested = savedInstanceState.getBoolean(KEY_PERMISSION_REQUESTED, false)
+            pendingApk = savedInstanceState.getString(KEY_PENDING_APK)?.let(::File)?.takeIf { it.isFile }
+        }
 
         status = findViewById(R.id.update_status)
         progress = findViewById(R.id.update_progress)
@@ -123,7 +130,9 @@ class UpdateActivity : AppCompatActivity() {
             return
         }
 
-        val cached = pendingApk?.takeIf { it.isFile } ?: UpdateInstaller.cached(this, update)
+        val cached = pendingApk
+            ?.takeIf { it.isFile && it.name == "amnezia-mt-v${update.build}.apk" }
+            ?: UpdateInstaller.cached(this, update)
         if (cached != null) {
             pendingApk = cached
             afterDownload(cached)
@@ -158,18 +167,29 @@ class UpdateActivity : AppCompatActivity() {
     }
 
     private fun afterDownload(apk: File) {
-        action.isEnabled = true
-        if (!UpdateInstaller.verifySignature(this, apk)) {
-            status.setText(R.string.update_signature_error)
-            return
+        busy = true
+        action.isEnabled = false
+        status.setText(R.string.update_checking)
+        lifecycleScope.launch {
+            val valid = withContext(Dispatchers.IO) {
+                UpdateInstaller.verifySignature(this@UpdateActivity, apk)
+            }
+            busy = false
+            action.isEnabled = true
+            if (!valid) {
+                withContext(Dispatchers.IO) { apk.delete() }
+                pendingApk = null
+                status.setText(R.string.update_signature_error)
+                return@launch
+            }
+            if (!UpdateInstaller.canInstall(this@UpdateActivity)) {
+                permissionRequested = true
+                status.setText(R.string.update_permission_needed)
+                UpdateInstaller.openInstallPermissionSettings(this@UpdateActivity)
+                return@launch
+            }
+            launchInstaller(apk)
         }
-        if (!UpdateInstaller.canInstall(this)) {
-            permissionRequested = true
-            status.setText(R.string.update_permission_needed)
-            UpdateInstaller.openInstallPermissionSettings(this)
-            return
-        }
-        launchInstaller(apk)
     }
 
     private fun launchInstaller(apk: File) {
@@ -181,7 +201,17 @@ class UpdateActivity : AppCompatActivity() {
             }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_AUTO_STARTED, autoDownloadStarted)
+        outState.putBoolean(KEY_PERMISSION_REQUESTED, permissionRequested)
+        outState.putString(KEY_PENDING_APK, pendingApk?.absolutePath)
+    }
+
     companion object {
         const val EXTRA_AUTO_DOWNLOAD = "auto_download"
+        private const val KEY_AUTO_STARTED = "auto_started"
+        private const val KEY_PERMISSION_REQUESTED = "permission_requested"
+        private const val KEY_PENDING_APK = "pending_apk"
     }
 }

@@ -10,6 +10,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Icon
 import android.net.Uri
+import android.net.VpnService
 import android.os.Build
 import android.os.IBinder
 import android.provider.Settings
@@ -67,6 +68,12 @@ class QuickTileService : TileService() {
                 unlockAndRun {
                     applicationScope.launch {
                         try {
+                            val consent = VpnService.prepare(this@QuickTileService)
+                            if (consent != null) {
+                                consent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                startActivity(consent)
+                                return@launch
+                            }
                             tunnel.setStateAsync(Tunnel.State.TOGGLE)
                             updateTile()
                         } catch (_: Throwable) {

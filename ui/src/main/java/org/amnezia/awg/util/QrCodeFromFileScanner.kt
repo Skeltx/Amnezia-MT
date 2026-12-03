@@ -70,25 +70,37 @@ class QrCodeFromFileScanner(
         return Bitmap.createScaledBitmap(source, newWidth, newHeight, false)
     }
 
+    private fun decodeBitmap(data: Uri): Bitmap {
+        // Decode bounds first: a 12 MP photo otherwise allocates ~48 MB before scanning.
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        contentResolver.openInputStream(data).use { BitmapFactory.decodeStream(it, null, bounds) }
+        val largest = maxOf(bounds.outWidth, bounds.outHeight)
+        var sample = 1
+        while (largest / sample > MAX_DECODE_SIZE) sample *= 2
+        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+        return contentResolver.openInputStream(data).use { inputStream ->
+            BitmapFactory.decodeStream(inputStream, null, options)
+        } ?: throw IllegalArgumentException("Can't decode stream to Bitmap")
+    }
+
     private fun doScan(data: Uri): Result {
         Log.d(TAG, "Starting to scan an image: $data")
-        contentResolver.openInputStream(data).use { inputStream ->
-            val originalBitmap = BitmapFactory.decodeStream(inputStream)
-                ?: throw IllegalArgumentException("Can't decode stream to Bitmap")
-
-            return try {
-                scanBitmapForResult(originalBitmap).also {
-                    Log.d(TAG, "Found result in original image")
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "Original image scan finished with error: $e, will try downscaled image")
-                val scaleBitmap = downscaleBitmap(originalBitmap, 500)
-                scanBitmapForResult(originalBitmap).also { scaleBitmap.recycle() }
-            } finally {
-                originalBitmap.recycle()
+        val originalBitmap = decodeBitmap(data)
+        return try {
+            scanBitmapForResult(originalBitmap).also {
+                Log.d(TAG, "Found result in original image")
             }
+        } catch (e: Exception) {
+            Log.e(TAG, "Original image scan finished with error: $e, will try downscaled image")
+            val scaleBitmap = downscaleBitmap(originalBitmap, 500)
+            try {
+                scanBitmapForResult(scaleBitmap)
+            } finally {
+                scaleBitmap.recycle()
+            }
+        } finally {
+            originalBitmap.recycle()
         }
-
     }
 
     /**
@@ -100,6 +112,7 @@ class QrCodeFromFileScanner(
 
     companion object {
         private const val TAG = "QrCodeFromFileScanner"
+        private const val MAX_DECODE_SIZE = 2048
 
         /**
          * Given a reference to a file, check if this file could be parsed by this class

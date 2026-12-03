@@ -7,11 +7,13 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.amnezia.awg.Application
 import org.amnezia.awg.R
 import org.amnezia.awg.backend.Tunnel
 import org.amnezia.awg.model.ObservableTunnel
+import org.amnezia.awg.util.UserKnobs
 import org.json.JSONObject
 
 class DeepLinkActivity : ComponentActivity() {
@@ -41,6 +43,15 @@ class DeepLinkActivity : ComponentActivity() {
 
         lifecycleScope.launch {
             try {
+                if (!UserKnobs.allowRemoteControlIntents.first()) {
+                    Toast.makeText(
+                        this@DeepLinkActivity,
+                        R.string.deeplink_remote_control_disabled,
+                        Toast.LENGTH_LONG
+                    ).show()
+                    finish()
+                    return@launch
+                }
                 val mapping = assets.open("tunnel_map.json").bufferedReader().use { it.readText() }
                 val tunnelName = JSONObject(mapping).optString(domain, "")
                 if (tunnelName.isBlank()) {

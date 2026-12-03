@@ -28,11 +28,11 @@ import org.amnezia.awg.util.applicationScope
 import org.amnezia.awg.config.Config
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -42,7 +42,9 @@ class TunnelManager(private val configStore: ConfigStore) : BaseObservable() {
     private val tunnels = CompletableDeferred<ObservableSortedKeyedArrayList<String, ObservableTunnel>>()
     private val context: Context = get()
     private val tunnelMap: ObservableSortedKeyedArrayList<String, ObservableTunnel> = ObservableSortedKeyedArrayList(TunnelComparator)
+    @Volatile
     private var haveLoaded = false
+    private val restoreMutex = Mutex()
 
     private fun addToList(name: String, config: Config?, state: Tunnel.State): ObservableTunnel {
         val tunnel = ObservableTunnel(this, name, config, state)
@@ -51,6 +53,12 @@ class TunnelManager(private val configStore: ConfigStore) : BaseObservable() {
     }
 
     suspend fun getTunnels(): ObservableSortedKeyedArrayList<String, ObservableTunnel> = tunnels.await()
+
+    /**
+     * Synchronous lookup for the tunnel referenced by an intent or restored state. Safe to call
+     * before [getTunnels] completes: the map is filled from disk during startup.
+     */
+    fun findTunnel(name: String): ObservableTunnel? = tunnelMap[name]
 
     suspend fun create(name: String, config: Config?): ObservableTunnel = withContext(Dispatchers.Main.immediate) {
         if (Tunnel.isNameInvalid(name))
@@ -74,7 +82,9 @@ class TunnelManager(private val configStore: ConfigStore) : BaseObservable() {
                 withContext(Dispatchers.IO) { configStore.delete(tunnel.name) }
             } catch (e: Throwable) {
                 if (originalState == Tunnel.State.UP)
-                    withContext(Dispatchers.IO) { getBackend().setState(tunnel, Tunnel.State.UP, tunnel.config) }
+                    withContext(Dispatchers.IO) {
+                        getBackend().setState(tunnel, Tunnel.State.UP, tunnel.getConfigAsync())
+                    }
                 throw e
             }
         } catch (e: Throwable) {
@@ -164,29 +174,45 @@ class TunnelManager(private val configStore: ConfigStore) : BaseObservable() {
     }
 
     suspend fun restoreState(force: Boolean) {
-        if (!haveLoaded || (!force && !UserKnobs.restoreOnBoot.first()))
+        // The boot receiver may call this before the initial disk scan finishes. Wait for it
+        // instead of silently dropping the restore.
+        if (!haveLoaded) tunnels.await()
+        if (!force && !UserKnobs.restoreOnBoot.first())
             return
         val previouslyRunning = UserKnobs.runningTunnels.first()
         if (previouslyRunning.isEmpty()) return
-        withContext(Dispatchers.IO) {
-            try {
-                tunnelMap.filter { previouslyRunning.contains(it.name) }.map { async(Dispatchers.IO + SupervisorJob()) { setTunnelState(it, Tunnel.State.UP) } }
-                    .awaitAll()
-            } catch (e: Throwable) {
-                Log.e(TAG, Log.getStackTraceString(e))
+        restoreMutex.withLock {
+            for (tunnel in tunnelMap.filter { previouslyRunning.contains(it.name) }) {
+                try {
+                    setTunnelState(tunnel, Tunnel.State.UP)
+                } catch (e: Throwable) {
+                    Log.e(TAG, Log.getStackTraceString(e))
+                }
             }
         }
     }
 
     suspend fun saveState() {
+        // Do not persist an empty set while the initial disk scan is still running: shutdown can
+        // arrive right after launch and would otherwise erase the tunnels to restore on boot.
+        if (!haveLoaded) return
         UserKnobs.setRunningTunnels(tunnelMap.filter { it.state == Tunnel.State.UP }.map { it.name }.toSet())
     }
 
     suspend fun setTunnelConfig(tunnel: ObservableTunnel, config: Config): Config = withContext(Dispatchers.Main.immediate) {
-        tunnel.onConfigChanged(withContext(Dispatchers.IO) {
-            getBackend().setState(tunnel, tunnel.state, config)
-            configStore.save(tunnel.name, config)
-        })!!
+        val previous = tunnel.getConfigAsync()
+        // Persist first: if the backend rejects the new config, disk must not keep the old one
+        // while the tunnel runs with the new one (or vice versa after a restart).
+        withContext(Dispatchers.IO) { configStore.save(tunnel.name, config) }
+        try {
+            withContext(Dispatchers.IO) { getBackend().setState(tunnel, tunnel.state, config) }
+        } catch (e: Throwable) {
+            runCatching {
+                withContext(NonCancellable + Dispatchers.IO) { configStore.save(tunnel.name, previous) }
+            }
+            throw e
+        }
+        tunnel.onConfigChanged(config)!!
     }
 
     suspend fun setTunnelName(tunnel: ObservableTunnel, name: String): String = withContext(Dispatchers.Main.immediate) {

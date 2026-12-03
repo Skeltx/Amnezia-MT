@@ -73,10 +73,21 @@ class SingBoxService : VpnService(), PlatformInterface, CommandServerHandler {
     }
 
     private var commandServer: CommandServer? = null
+
+    @Volatile
     private var fileDescriptor: ParcelFileDescriptor? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var networkListener: InterfaceUpdateListener? = null
+
+    @Volatile
     private var stopping = false
+
+    /**
+     * Monotonic command id. A queued task only runs when it is still the newest request, so a
+     * STOP followed by a START (or the reverse) always ends in the state the user asked for last
+     * instead of the order the worker happens to execute them in.
+     */
+    private val commandSeq = java.util.concurrent.atomic.AtomicInteger()
 
     override fun onCreate() {
         super.onCreate()
@@ -99,15 +110,28 @@ class SingBoxService : VpnService(), PlatformInterface, CommandServerHandler {
 
     override fun onDestroy() {
         stopping = true
+        // Never free the native CommandServer on the main thread while the worker may still be
+        // inside startOrReloadService(): that is a use-after-free in native code. Queue the
+        // teardown and let the already-running task finish, then shut the executor down gracefully.
+        val cleanup = Runnable {
+            teardownEngine()
+            EngineController.onStopped()
+        }
+        runCatching { worker.execute(cleanup) }
+            .onFailure { cleanup.run() }
+        worker.shutdown()
+        unregisterNetworkCallback()
+        super.onDestroy()
+    }
+
+    /** Must only run on [worker]. Idempotent. */
+    private fun teardownEngine() {
         runCatching { commandServer?.closeService() }
         runCatching { commandServer?.close() }
         commandServer = null
         runCatching { fileDescriptor?.close() }
         fileDescriptor = null
         unregisterNetworkCallback()
-        EngineController.onStopped()
-        worker.shutdownNow()
-        super.onDestroy()
     }
 
     // ---------------------------------------------------------------------
@@ -115,12 +139,15 @@ class SingBoxService : VpnService(), PlatformInterface, CommandServerHandler {
     // ---------------------------------------------------------------------
 
     private fun startOrReload() {
-        if (stopping) return
+        // A START that lands while a STOP is still queued cancels that stop instead of being
+        // dropped (which used to leave the service stopped and the VPN dead until the next tap).
+        val seq = commandSeq.incrementAndGet()
+        stopping = false
         val configFile = File(filesDir, CONFIG_FILE)
         // The worker is single-threaded, so rapid start/reload requests are serialised. Reading
         // the file inside the task also means the last written config wins.
         worker.execute {
-            if (stopping) return@execute
+            if (seq != commandSeq.get()) return@execute
             try {
                 val config = configFile.readText()
                 require(config.isNotBlank()) { "empty engine config" }
@@ -146,18 +173,16 @@ class SingBoxService : VpnService(), PlatformInterface, CommandServerHandler {
 
     private fun stopEngine() {
         if (stopping) return
+        val seq = commandSeq.incrementAndGet()
         stopping = true
         worker.execute {
-            runCatching { commandServer?.closeService() }
-            runCatching { commandServer?.close() }
-            commandServer = null
-            runCatching { fileDescriptor?.close() }
-            fileDescriptor = null
-            unregisterNetworkCallback()
+            // A newer START arrived after this STOP was queued; it wins.
+            if (seq != commandSeq.get()) return@execute
+            teardownEngine()
             EngineController.onStopped()
             stopForegroundCompat()
-            stopSelf()
             stopping = false
+            stopSelf()
         }
     }
 
@@ -227,6 +252,9 @@ class SingBoxService : VpnService(), PlatformInterface, CommandServerHandler {
 
         val pfd = builder.establish()
             ?: error("android: the application is not prepared or is revoked")
+        // Hot reload opens a new TUN; close the previous descriptor instead of leaking it until
+        // the service is destroyed.
+        runCatching { fileDescriptor?.close() }
         fileDescriptor = pfd
         return pfd.fd
     }
@@ -335,11 +363,16 @@ class SingBoxService : VpnService(), PlatformInterface, CommandServerHandler {
 
     override fun getInterfaces(): NetworkInterfaceIterator {
         val result = mutableListOf<LibboxNetworkInterface>()
-        val systemInterfaces = NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
+        val systemInterfaces = runCatching {
+            NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
+        }.getOrDefault(emptyList())
         for (network in connectivity.allNetworks) {
             val lp = runCatching { connectivity.getLinkProperties(network) }.getOrNull() ?: continue
             val caps = runCatching { connectivity.getNetworkCapabilities(network) }.getOrNull()
                 ?: continue
+            // Our own tun0 is a VPN transport; reporting it back to sing-box as an underlying
+            // interface can create routing loops.
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) continue
             val ni = systemInterfaces.firstOrNull { it.name == lp.interfaceName } ?: continue
             val box = LibboxNetworkInterface()
             box.name = lp.interfaceName
@@ -522,10 +555,15 @@ class SingBoxService : VpnService(), PlatformInterface, CommandServerHandler {
         "${address.hostAddress}/$networkPrefixLength"
     }
 
-    private class StringArray(private val iterator: Iterator<String>) : StringIterator {
-        override fun len(): Int = 0
-        override fun hasNext(): Boolean = iterator.hasNext()
-        override fun next(): String = iterator.next()
+    private class StringArray(iterator: Iterator<String>) : StringIterator {
+        // The Go bridge may preallocate from len() and then rely on it instead of exhausting
+        // hasNext(); returning 0 for a non-empty list silently dropped packages/DNS servers.
+        private val values = iterator.asSequence().toList()
+        private var index = 0
+
+        override fun len(): Int = values.size
+        override fun hasNext(): Boolean = index < values.size
+        override fun next(): String = values[index++]
     }
 
     private class InterfaceArray(

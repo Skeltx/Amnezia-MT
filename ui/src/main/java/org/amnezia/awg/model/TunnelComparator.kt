@@ -56,6 +56,12 @@ object TunnelComparator : Comparator<String> {
             if (c != 0)
                 return c
         }
-        return 1
+        // All compared tokens are equal: the shorter name sorts first. The old code returned 1
+        // here, which broke antisymmetry for names that normalise to the same token list
+        // ("A"/"a", "1"/"01") and could corrupt the sorted tunnel list.
+        return when {
+            na.tokens.size == nb.tokens.size -> 0
+            else -> 1
+        }
     }
 }

@@ -20,6 +20,10 @@ object ClashApi {
     @Volatile
     var port: Int = 0
 
+    /** Bearer token emitted into the sing-box config; guards the API from other local apps. */
+    @Volatile
+    var secret: String = ""
+
     private const val HOST = "127.0.0.1"
 
     /**
@@ -94,6 +98,7 @@ object ClashApi {
                 connectTimeout = timeoutMs.toInt()
                 readTimeout = timeoutMs.toInt()
                 useCaches = false
+                if (secret.isNotBlank()) setRequestProperty("Authorization", "Bearer $secret")
             }
             if (connection.responseCode != HttpURLConnection.HTTP_OK) return null
             connection.inputStream.bufferedReader().use { it.readText() }

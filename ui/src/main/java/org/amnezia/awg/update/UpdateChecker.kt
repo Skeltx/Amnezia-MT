@@ -163,7 +163,16 @@ object UpdateInstaller {
             if (code == HttpURLConnection.HTTP_OK) {
                 if (existing > 0) target.delete()
             } else if (code == HttpURLConnection.HTTP_PARTIAL) {
-                // Resume from the byte we already have.
+                // Resume from the byte we already have, but only if the server confirms the
+                // range; otherwise the file would silently contain a wrong byte sequence.
+                val contentRange = connection.getHeaderField("Content-Range")
+                val match = contentRange?.let { Regex("""bytes\s+(\d+)-(\d+)/(\d+)""").find(it) }
+                val start = match?.groupValues?.get(1)?.toLongOrNull()
+                val total = match?.groupValues?.get(3)?.toLongOrNull()
+                if (start != existing || (total != null && info.apkSize > 0 && total != info.apkSize)) {
+                    target.delete()
+                    throw IOException("bad Content-Range: $contentRange")
+                }
             } else {
                 if (code == 416) target.delete() // stale partial file, restart from zero
                 throw IOException("HTTP $code")
@@ -198,6 +207,8 @@ object UpdateInstaller {
         val pm = context.packageManager
         val archive = pm.getPackageArchiveInfo(apk.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
             ?: return false
+        // Never hand a different package to the installer, even if the signing key matches.
+        if (archive.packageName != context.packageName) return false
         val remote = archive.signingInfo?.apkContentsSigners ?: return false
         val local = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
             .signingInfo?.apkContentsSigners ?: return false

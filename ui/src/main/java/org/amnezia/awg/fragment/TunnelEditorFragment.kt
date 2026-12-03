@@ -33,6 +33,7 @@ import org.amnezia.awg.util.BiometricAuthenticator
 import org.amnezia.awg.util.ErrorMessages
 import org.amnezia.awg.viewmodel.ConfigProxy
 import org.amnezia.awg.config.Config
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
@@ -42,6 +43,7 @@ class TunnelEditorFragment : BaseFragment(), MenuProvider {
     private var haveShownKeys = false
     private var binding: TunnelEditorFragmentBinding? = null
     private var tunnel: ObservableTunnel? = null
+    private var configLoadJob: Job? = null
 
     private fun onConfigLoaded(config: Config) {
         binding?.config = ConfigProxy(config)
@@ -115,47 +117,51 @@ class TunnelEditorFragment : BaseFragment(), MenuProvider {
 
     override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
         if (menuItem.itemId == R.id.menu_action_save) {
-            binding ?: return false
+            val binding = binding ?: return false
+            val manager = Application.getTunnelManager()
+            val name = binding.name
             val newConfig = try {
-                binding!!.config!!.resolve()
+                binding.config!!.resolve()
             } catch (e: Throwable) {
                 val error = ErrorMessages[e]
-                val tunnelName = if (tunnel == null) binding!!.name else tunnel!!.name
+                val tunnelName = tunnel?.name ?: name
                 val message = getString(R.string.config_save_error, tunnelName, error)
                 Log.e(TAG, message, e)
-                Snackbar.make(binding!!.mainContainer, error, Snackbar.LENGTH_LONG).show()
+                Snackbar.make(binding.mainContainer, error, Snackbar.LENGTH_LONG).show()
                 return false
             }
+            // During rotation the fragment may be restored before selectedTunnel is assigned.
+            // Prefer the restored selection over interpreting the tunnel as a new one.
+            val currentTunnel = tunnel ?: selectedTunnel ?: name?.let { manager.findTunnel(it) }
             val activity = requireActivity()
             activity.lifecycleScope.launch {
                 when {
-                    tunnel == null -> {
-                        Log.d(TAG, "Attempting to create new tunnel " + binding!!.name)
-                        val manager = Application.getTunnelManager()
+                    currentTunnel == null -> {
+                        Log.d(TAG, "Attempting to create new tunnel $name")
                         try {
-                            onTunnelCreated(manager.create(binding!!.name!!, newConfig), null)
+                            onTunnelCreated(manager.create(name ?: "", newConfig), null)
                         } catch (e: Throwable) {
                             onTunnelCreated(null, e)
                         }
                     }
 
-                    tunnel!!.name != binding!!.name -> {
-                        Log.d(TAG, "Attempting to rename tunnel to " + binding!!.name)
+                    currentTunnel.name != name -> {
+                        Log.d(TAG, "Attempting to rename tunnel to $name")
                         try {
-                            tunnel!!.setNameAsync(binding!!.name!!)
-                            onTunnelRenamed(tunnel!!, newConfig, null)
+                            currentTunnel.setNameAsync(name ?: currentTunnel.name)
+                            onTunnelRenamed(currentTunnel, newConfig, null)
                         } catch (e: Throwable) {
-                            onTunnelRenamed(tunnel!!, newConfig, e)
+                            onTunnelRenamed(currentTunnel, newConfig, e)
                         }
                     }
 
                     else -> {
-                        Log.d(TAG, "Attempting to save config of " + tunnel!!.name)
+                        Log.d(TAG, "Attempting to save config of ${currentTunnel.name}")
                         try {
-                            tunnel!!.setConfigAsync(newConfig)
-                            onConfigSaved(tunnel!!, null)
+                            currentTunnel.setConfigAsync(newConfig)
+                            onConfigSaved(currentTunnel, null)
                         } catch (e: Throwable) {
-                            onConfigSaved(tunnel!!, e)
+                            onConfigSaved(currentTunnel, e)
                         }
                     }
                 }
@@ -208,19 +214,22 @@ class TunnelEditorFragment : BaseFragment(), MenuProvider {
         oldTunnel: ObservableTunnel?,
         newTunnel: ObservableTunnel?
     ) {
+        configLoadJob?.cancel()
         tunnel = newTunnel
-        if (binding == null) return
-        binding!!.config = ConfigProxy()
-        if (tunnel != null) {
-            binding!!.name = tunnel!!.name
-            lifecycleScope.launch {
+        val binding = binding ?: return
+        binding.config = ConfigProxy()
+        if (newTunnel != null) {
+            binding.name = newTunnel.name
+            configLoadJob = lifecycleScope.launch {
                 try {
-                    onConfigLoaded(tunnel!!.getConfigAsync())
+                    val config = newTunnel.getConfigAsync()
+                    // A slower earlier selection must not overwrite the config of the new one.
+                    if (tunnel === newTunnel) onConfigLoaded(config)
                 } catch (_: Throwable) {
                 }
             }
         } else {
-            binding!!.name = ""
+            binding.name = ""
         }
     }
 
@@ -253,7 +262,7 @@ class TunnelEditorFragment : BaseFragment(), MenuProvider {
             val message = ctx.getString(R.string.tunnel_rename_success, renamedTunnel.name)
             Log.d(TAG, message)
             // Now save the rest of configuration changes.
-            Log.d(TAG, "Attempting to save config of renamed tunnel " + tunnel!!.name)
+            Log.d(TAG, "Attempting to save config of renamed tunnel " + renamedTunnel.name)
             try {
                 renamedTunnel.setConfigAsync(newConfig)
                 onConfigSaved(renamedTunnel, null)
@@ -273,15 +282,16 @@ class TunnelEditorFragment : BaseFragment(), MenuProvider {
     }
 
     override fun onViewStateRestored(savedInstanceState: Bundle?) {
-        binding ?: return
-        binding!!.fragment = this
+        val binding = binding ?: return
+        binding.fragment = this
         if (savedInstanceState == null) {
             onSelectedTunnelChanged(null, selectedTunnel)
         } else {
             tunnel = selectedTunnel
-            val config = BundleCompat.getParcelable(savedInstanceState, KEY_LOCAL_CONFIG, ConfigProxy::class.java)!!
+            val config = BundleCompat.getParcelable(savedInstanceState, KEY_LOCAL_CONFIG, ConfigProxy::class.java)
+                ?: ConfigProxy()
             val originalName = savedInstanceState.getString(KEY_ORIGINAL_NAME)
-            if (tunnel != null && tunnel!!.name != originalName) onSelectedTunnelChanged(null, tunnel) else binding!!.config = config
+            if (tunnel != null && tunnel!!.name != originalName) onSelectedTunnelChanged(null, tunnel) else binding.config = config
         }
         super.onViewStateRestored(savedInstanceState)
     }
@@ -300,17 +310,23 @@ class TunnelEditorFragment : BaseFragment(), MenuProvider {
             BiometricAuthenticator.authenticate(R.string.biometric_prompt_private_key_title, this) {
                 showingAuthenticator = false
                 when (it) {
-                    is BiometricAuthenticator.Result.Success, is BiometricAuthenticator.Result.HardwareUnavailableOrDisabled -> {
+                    is BiometricAuthenticator.Result.Success -> {
                         haveShownKeys = true
                         showPrivateKey(edit)
                     }
 
+                    is BiometricAuthenticator.Result.HardwareUnavailableOrDisabled -> {
+                        val message = getString(R.string.biometric_unavailable)
+                        binding?.let { binding ->
+                            Snackbar.make(binding.mainContainer, message, Snackbar.LENGTH_SHORT).show()
+                        }
+                    }
+
                     is BiometricAuthenticator.Result.Failure -> {
-                        Snackbar.make(
-                            binding!!.mainContainer,
-                            it.message,
-                            Snackbar.LENGTH_SHORT
-                        ).show()
+                        val message = it.message
+                        binding?.let { binding ->
+                            Snackbar.make(binding.mainContainer, message, Snackbar.LENGTH_SHORT).show()
+                        }
                     }
 
                     is BiometricAuthenticator.Result.Cancelled -> {}

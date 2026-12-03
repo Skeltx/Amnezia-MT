@@ -429,6 +429,8 @@
     <string name="update_retry">Проверить снова</string>
     <string name="update_downloading">Загрузка… %1$d%%</string>
     <string name="update_error">Не удалось проверить обновления: %1$s</string>
+    <string name="update_download_error">Не удалось скачать обновление: %1$s</string>
+    <string name="update_install_error">Не удалось открыть установщик: %1$s</string>
     <string name="update_signature_error">Подпись загруженного APK не совпадает с установленной. Установка отменена.</string>
     <string name="update_permission_needed">Разрешите установку приложений из Amnezia MT и попробуйте снова.</string>
     <string name="update_debug_build">Обновление доступно только в release-сборке.</string>

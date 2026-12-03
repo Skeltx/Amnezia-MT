@@ -151,7 +151,7 @@ class UpdateActivity : AppCompatActivity() {
                 pendingApk = apk
                 afterDownload(apk)
             }.onFailure { error ->
-                status.text = getString(R.string.update_error, error.message ?: "download")
+                status.text = getString(R.string.update_download_error, error.message ?: "download")
                 action.isEnabled = true
             }
         }
@@ -176,7 +176,7 @@ class UpdateActivity : AppCompatActivity() {
         status.setText(R.string.update_install_started)
         runCatching { UpdateInstaller.install(this, apk) }
             .onFailure {
-                status.text = getString(R.string.update_error, it.message ?: "install")
+                status.text = getString(R.string.update_install_error, it.message ?: "install")
                 action.isEnabled = true
             }
     }

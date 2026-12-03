@@ -401,6 +401,8 @@
     <string name="update_retry">Check again</string>
     <string name="update_downloading">Downloading… %1$d%%</string>
     <string name="update_error">Could not check for updates: %1$s</string>
+    <string name="update_download_error">Could not download the update: %1$s</string>
+    <string name="update_install_error">Could not open the installer: %1$s</string>
     <string name="update_signature_error">The downloaded APK is signed with a different key. Installation cancelled.</string>
     <string name="update_permission_needed">Allow installing apps from Amnezia MT and try again.</string>
     <string name="update_debug_build">Updates can be installed only from a release build.</string>

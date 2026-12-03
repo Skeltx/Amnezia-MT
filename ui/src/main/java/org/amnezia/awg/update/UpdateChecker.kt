@@ -11,6 +11,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
@@ -122,6 +123,10 @@ object UpdateInstaller {
         return apk.takeIf { it.isFile && (info.apkSize <= 0 || it.length() == info.apkSize) }
     }
 
+    /**
+     * Downloads with HTTP range resume and a few retries: a 90 MB APK over a mobile link often
+     * drops mid-transfer, and restarting from zero is both slow and data-hungry.
+     */
     suspend fun download(
         context: Context,
         info: UpdateInfo,
@@ -129,25 +134,56 @@ object UpdateInstaller {
     ): File = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "updates").apply { mkdirs() }
         val target = File(dir, "amnezia-mt-v${info.build}.apk")
+        var lastError: IOException? = null
+        for (attempt in 1..3) {
+            try {
+                downloadOnce(target, info, onProgress)
+                if (info.apkSize > 0 && target.length() != info.apkSize) {
+                    throw IOException("incomplete APK (${target.length()} of ${info.apkSize})")
+                }
+                return@withContext target
+            } catch (e: IOException) {
+                lastError = e
+                if (attempt < 3) delay(1500L * attempt)
+            }
+        }
+        throw lastError ?: IOException("download failed")
+    }
+
+    private fun downloadOnce(target: File, info: UpdateInfo, onProgress: (Int) -> Unit) {
+        val existing = target.length().takeIf { it > 0 } ?: 0L
         val connection = URL(info.apkUrl).openConnection() as HttpURLConnection
         connection.connectTimeout = 15000
         connection.readTimeout = 30000
         connection.instanceFollowRedirects = true
         connection.setRequestProperty("User-Agent", "AmneziaMT")
+        if (existing > 0) connection.setRequestProperty("Range", "bytes=$existing-")
         try {
             val code = connection.responseCode
-            if (code != HttpURLConnection.HTTP_OK) throw IOException("HTTP $code")
-            val total = connection.contentLengthLong.takeIf { it > 0 } ?: info.apkSize
-            var copied = 0L
+            if (code == HttpURLConnection.HTTP_OK) {
+                if (existing > 0) target.delete()
+            } else if (code == HttpURLConnection.HTTP_PARTIAL) {
+                // Resume from the byte we already have.
+            } else {
+                if (code == 416) target.delete() // stale partial file, restart from zero
+                throw IOException("HTTP $code")
+            }
+            val resumed = code == HttpURLConnection.HTTP_PARTIAL
+            val start = if (resumed) existing else 0L
+            val total = info.apkSize.takeIf { it > 0 }
+                ?: connection.contentLengthLong.takeIf { it > 0 }?.plus(start)
+            var copied = start
             connection.inputStream.use { input ->
-                target.outputStream().use { output ->
+                java.io.FileOutputStream(target, resumed).use { output ->
                     val buffer = ByteArray(64 * 1024)
                     while (true) {
                         val read = input.read(buffer)
                         if (read < 0) break
                         output.write(buffer, 0, read)
                         copied += read
-                        if (total > 0) onProgress((copied * 100 / total).toInt().coerceIn(0, 100))
+                        if (total != null && total > 0) {
+                            onProgress((copied * 100 / total).toInt().coerceIn(0, 100))
+                        }
                     }
                 }
             }
@@ -155,7 +191,6 @@ object UpdateInstaller {
             connection.disconnect()
         }
         if (target.length() <= 0) throw IOException("empty APK")
-        target
     }
 
     @Suppress("DEPRECATION")

@@ -77,6 +77,7 @@ From **v47** the app checks for new releases itself and shows an “Amnezia MT u
 banner on the main screen. Tapping it downloads the APK, compares its signature with the installed
 app and opens the system installer. The “Install unknown apps” permission is requested once, and
 Android still asks for confirmation — silent installs are impossible without root.
+If the connection drops, tapping again resumes the download from where it stopped.
 
 Requirements: Android **10 (API 29)+**, `arm64-v8a` / `armeabi-v7a` / `x86_64`.
 

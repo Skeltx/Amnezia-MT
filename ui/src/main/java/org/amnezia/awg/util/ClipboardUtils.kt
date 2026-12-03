@@ -21,6 +21,16 @@ import org.amnezia.awg.R
  */
 object ClipboardUtils {
     @JvmStatic
+    fun copyPlainText(view: View, text: String, label: String) {
+        if (text.isEmpty()) return
+        val service = view.context.getSystemService<ClipboardManager>() ?: return
+        service.setPrimaryClip(ClipData.newPlainText(label, text))
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            Snackbar.make(view, view.context.getString(R.string.copied_to_clipboard, label), Snackbar.LENGTH_LONG).show()
+        }
+    }
+
+    @JvmStatic
     fun copyTextView(view: View) {
         val data = when (view) {
             is TextInputEditText -> Pair(view.editableText, view.hint)

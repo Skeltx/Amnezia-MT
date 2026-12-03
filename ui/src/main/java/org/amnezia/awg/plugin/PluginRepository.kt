@@ -39,12 +39,14 @@ object PluginRepository {
         return true
     }
 
-    /** Stores a validated plugin. Throws [IllegalArgumentException] for bad ids. */
+    /** Stores a validated plugin. Reinstalling a pack keeps its current on/off state. */
     fun install(plugin: RoutingPlugin): RoutingPlugin {
         require(idPattern.matches(plugin.id)) { "invalid plugin id" }
         require(plugin.rules.isNotEmpty()) { "plugin has no rules" }
-        write(plugin)
-        return plugin
+        val existing = installed().firstOrNull { it.id == plugin.id }
+        val stored = if (existing == null) plugin else plugin.copy(enabled = existing.enabled)
+        write(stored)
+        return stored
     }
 
     fun remove(id: String): Boolean {

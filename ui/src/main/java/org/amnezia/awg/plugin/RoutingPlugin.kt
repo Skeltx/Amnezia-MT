@@ -68,9 +68,21 @@ data class RoutingPlugin(
     val description: String = "",
     val author: String = "",
     val version: Int = 1,
+    val tags: List<String> = emptyList(),
     val rules: List<PluginRule>,
     val enabled: Boolean = true,
 ) {
+    /** Tags are free-form, so compare case-insensitively and treat «Домен»/«Domain» as one tag. */
+    fun hasTag(tag: String): Boolean = tags.any {
+        it.equals(tag, ignoreCase = true) || (isDomainTag(tag) && isDomainTag(it))
+    }
+
+    private fun isDomainTag(tag: String): Boolean =
+        tag.equals("Домен", ignoreCase = true) || tag.equals("Domain", ignoreCase = true)
+
+    fun domainRules(): List<PluginRule> =
+        rules.filter { it.type == RoutingRuleType.DOMAIN }
+
     fun toRoutingRules(): List<RoutingRule> = rules.mapIndexed { index, rule ->
         RoutingRule(
             id = "plugin:$id:$index",
@@ -88,6 +100,7 @@ data class RoutingPlugin(
         if (author.isNotEmpty()) put("author", author)
         put("version", version)
         put("enabled", enabled)
+        if (tags.isNotEmpty()) put("tags", JSONArray().apply { tags.forEach { put(it) } })
         put("rules", JSONArray().apply {
             rules.forEach { rule ->
                 put(JSONObject().apply {
@@ -119,9 +132,30 @@ data class RoutingPlugin(
                 description = json.optString("description").trim(),
                 author = json.optString("author").trim(),
                 version = json.optInt("version", 1).coerceAtLeast(1),
+                tags = parseTags(json),
                 rules = rules,
                 enabled = json.optBoolean("enabled", enabledDefault),
             )
+        }
+
+        /** Accepts both `"tags": ["Домен", "Россия"]` and a legacy comma-separated string. */
+        private fun parseTags(json: JSONObject): List<String> {
+            val values = mutableListOf<String>()
+            val array = json.optJSONArray("tags")
+            if (array != null) {
+                for (index in 0 until array.length()) {
+                    values += array.optString(index)
+                }
+            } else {
+                values += json.optString("tags").split(',')
+            }
+            return values
+                .asSequence()
+                .map { it.trim().take(32) }
+                .filter { it.isNotEmpty() }
+                .distinctBy { it.lowercase() }
+                .take(12)
+                .toList()
         }
     }
 }

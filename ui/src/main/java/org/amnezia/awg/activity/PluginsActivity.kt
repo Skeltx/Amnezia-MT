@@ -6,6 +6,8 @@ package org.amnezia.awg.activity
 
 import android.os.Bundle
 import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -14,6 +16,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.snackbar.Snackbar
@@ -25,6 +29,7 @@ import kotlinx.coroutines.launch
 import org.amnezia.awg.Application
 import org.amnezia.awg.R
 import org.amnezia.awg.engine.SingBoxBackend
+import org.amnezia.awg.fragment.PluginDetailsSheet
 import org.amnezia.awg.plugin.PluginInstaller
 import org.amnezia.awg.plugin.PluginRepository
 import org.amnezia.awg.plugin.RoutingPlugin
@@ -36,10 +41,11 @@ import org.amnezia.awg.util.UserKnobs
  * nothing is shipped inside the APK. A plugin adds `direct`/`block` rules on top of the rules
  * from the routing screen.
  */
-class PluginsActivity : AppCompatActivity() {
+class PluginsActivity : AppCompatActivity(), PluginDetailsSheet.Listener {
     private lateinit var adapter: PluginAdapter
     private lateinit var addButton: ExtendedFloatingActionButton
     private var seeding = false
+    private var refreshingOfficial = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         ThemeApplier.apply(this)
@@ -50,7 +56,7 @@ class PluginsActivity : AppCompatActivity() {
         findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
             .setNavigationOnClickListener { finish() }
 
-        adapter = PluginAdapter(::setEnabled, ::confirmDelete)
+        adapter = PluginAdapter(::setEnabled, ::showDetails)
         findViewById<RecyclerView>(R.id.plugins).apply {
             layoutManager = LinearLayoutManager(this@PluginsActivity)
             adapter = this@PluginsActivity.adapter
@@ -63,6 +69,20 @@ class PluginsActivity : AppCompatActivity() {
         super.onResume()
         reload()
         seedOfficialCatalogIfNeeded()
+        refreshOfficialIfOutdated()
+    }
+
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menuInflater.inflate(R.menu.menu_plugins, menu)
+        return true
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
+        R.id.action_refresh_catalog -> {
+            install(PluginInstaller.OFFICIAL_CATALOG_URL, catalogRefresh = true)
+            true
+        }
+        else -> super.onOptionsItemSelected(item)
     }
 
     private fun reload() {
@@ -80,9 +100,9 @@ class PluginsActivity : AppCompatActivity() {
     }
 
     /**
-     * Known plugins live in `plugins/plugins.json` in the main repository. Install the catalog
-     * once, on the first visit, so the list is never empty on a fresh install. Failures (offline,
-     * dead VPN) are retried on the next visit because the "seeded" flag stays false.
+     * Installs the official catalog once for fresh users. Existing installs keep their enabled
+     * state; [refreshOfficialIfOutdated] updates older packs (for example, packs installed before
+     * tags were added).
      */
     private fun seedOfficialCatalogIfNeeded() {
         if (seeding) return
@@ -107,23 +127,39 @@ class PluginsActivity : AppCompatActivity() {
         }
     }
 
+    private fun refreshOfficialIfOutdated() {
+        if (refreshingOfficial || seeding) return
+        val official = PluginRepository.installed()
+            .firstOrNull { it.id == OFFICIAL_PLUGIN_ID } ?: return
+        if (official.version >= PluginInstaller.OFFICIAL_CATALOG_PACK_VERSION) return
+        refreshingOfficial = true
+        lifecycleScope.launch {
+            try {
+                PluginInstaller.install(PluginInstaller.OFFICIAL_CATALOG_URL)
+                reloadRouting()
+                reload()
+            } catch (e: Throwable) {
+                android.util.Log.w("AmneziaWG/Plugins", "official catalog refresh failed", e)
+            } finally {
+                refreshingOfficial = false
+            }
+        }
+    }
+
     private fun setEnabled(plugin: RoutingPlugin, enabled: Boolean) {
         if (!PluginRepository.setEnabled(plugin.id, enabled)) return
         reloadRouting()
         reload()
     }
 
-    private fun confirmDelete(plugin: RoutingPlugin) {
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.plugin_delete_title)
-            .setMessage(getString(R.string.plugin_delete_message, plugin.name))
-            .setNegativeButton(R.string.theme_cancel, null)
-            .setPositiveButton(R.string.theme_delete) { _, _ ->
-                PluginRepository.remove(plugin.id)
-                reloadRouting()
-                reload()
-            }
-            .show()
+    private fun showDetails(plugin: RoutingPlugin, focusDomains: Boolean) {
+        PluginDetailsSheet.newInstance(plugin, focusDomains)
+            .show(supportFragmentManager, "plugin_details")
+    }
+
+    override fun onPluginChanged() {
+        reloadRouting()
+        reload()
     }
 
     private fun showAddDialog() {
@@ -145,7 +181,7 @@ class PluginsActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun install(source: String) {
+    private fun install(source: String, catalogRefresh: Boolean = false) {
         if (PluginInstaller.resolve(source) == null) {
             Snackbar.make(findViewById(R.id.plugins), R.string.plugin_source_invalid, Snackbar.LENGTH_LONG).show()
             return
@@ -157,7 +193,10 @@ class PluginsActivity : AppCompatActivity() {
                 val installed = PluginInstaller.install(source)
                 Snackbar.make(
                     findViewById(R.id.plugins),
-                    getString(R.string.plugin_installed_count, installed.size),
+                    getString(
+                        if (catalogRefresh) R.string.plugin_catalog_updated else R.string.plugin_installed_count,
+                        installed.size,
+                    ),
                     Snackbar.LENGTH_LONG,
                 ).show()
                 reloadRouting()
@@ -185,6 +224,10 @@ class PluginsActivity : AppCompatActivity() {
         }
     }
 
+    companion object {
+        private const val OFFICIAL_PLUGIN_ID = "russian-domens"
+    }
+
     private sealed class Row {
         data class Header(val title: String) : Row()
         data class Note(val text: String) : Row()
@@ -193,7 +236,7 @@ class PluginsActivity : AppCompatActivity() {
 
     private class PluginAdapter(
         private val onToggle: (RoutingPlugin, Boolean) -> Unit,
-        private val onLongClick: (RoutingPlugin) -> Unit,
+        private val onOpen: (RoutingPlugin, Boolean) -> Unit,
     ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         private val rows = mutableListOf<Row>()
 
@@ -234,6 +277,8 @@ class PluginsActivity : AppCompatActivity() {
             private val name: TextView = view.findViewById(R.id.name)
             private val meta: TextView = view.findViewById(R.id.meta)
             private val description: TextView = view.findViewById(R.id.description)
+            private val tags: ChipGroup = view.findViewById(R.id.tags)
+            private val tagsScroll: View = view.findViewById(R.id.tags_scroll)
             private val toggle: MaterialSwitch = view.findViewById(R.id.plugin_switch)
 
             fun bind(row: Row.Item) {
@@ -251,14 +296,25 @@ class PluginsActivity : AppCompatActivity() {
                 description.text = plugin.description
                 description.visibility = if (plugin.description.isBlank()) View.GONE else View.VISIBLE
 
+                tags.removeAllViews()
+                tagsScroll.visibility = if (plugin.tags.isEmpty()) View.GONE else View.VISIBLE
+                plugin.tags.forEach { tag ->
+                    tags.addView(Chip(itemView.context).apply {
+                        text = tag
+                        isCheckable = false
+                        isCloseIconVisible = false
+                        setOnClickListener {
+                            onOpen(plugin, tag.equals(DOMAIN_TAG, ignoreCase = true) ||
+                                tag.equals("Domain", ignoreCase = true))
+                        }
+                    })
+                }
+
                 toggle.setOnCheckedChangeListener(null)
                 toggle.isChecked = plugin.enabled
                 toggle.setOnCheckedChangeListener { _, checked -> onToggle(plugin, checked) }
-                itemView.setOnClickListener { toggle.toggle() }
-                itemView.setOnLongClickListener {
-                    onLongClick(plugin)
-                    true
-                }
+                itemView.setOnClickListener { onOpen(plugin, false) }
+                itemView.setOnLongClickListener(null)
             }
         }
 
@@ -266,6 +322,7 @@ class PluginsActivity : AppCompatActivity() {
             private const val TYPE_HEADER = 0
             private const val TYPE_NOTE = 1
             private const val TYPE_ITEM = 2
+            private const val DOMAIN_TAG = "Домен"
         }
     }
 }

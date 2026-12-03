@@ -5,7 +5,8 @@
       "name": "Russian Domens",
       "description": "Российские сайты и приложения (банки, госуслуги, маркетплейсы) идут напрямую, мимо VPN.",
       "author": "Skeltx",
-      "version": 1,
+      "version": 2,
+      "tags": ["Домен", "Приложения", "Россия", "Банки"],
       "rules": [
         { "type": "domain", "value": "*.ru", "action": "direct" },
         { "type": "domain", "value": "*.su", "action": "direct" },

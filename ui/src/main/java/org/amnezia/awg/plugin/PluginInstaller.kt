@@ -34,6 +34,9 @@ object PluginInstaller {
     const val OFFICIAL_CATALOG_URL =
         "https://raw.githubusercontent.com/Skeltx/Amnezia-MT/HEAD/plugins/plugins.json"
 
+    /** Version of the official packs in [OFFICIAL_CATALOG_URL]; used to refresh old installs. */
+    const val OFFICIAL_CATALOG_PACK_VERSION = 2
+
     suspend fun install(source: String): List<RoutingPlugin> = withContext(Dispatchers.IO) {
         val url = resolve(source) ?: throw IllegalArgumentException("unsupported source")
         val body = fetch(url)

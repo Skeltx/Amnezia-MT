@@ -113,9 +113,11 @@ reads `AmneziaWG 3.1`. Colours match awgconfig.com; unknown names keep the norma
 **Settings → Routing → Plugins.** A plugin is a JSON rule pack downloaded from GitHub; no
 plugin ships in the APK. On first open the app downloads the official
 [plugins/plugins.json](plugins/plugins.json) catalog, so known plugins are already visible and
-enabled. You can still add `owner/repo` or a `plugins.json` link, toggle a plugin on or off, and
-long-press to delete. The catalog contains **Russian Domens**, which routes Russian banks,
-government services and sites directly, outside the VPN. Your own routing rules take precedence.
+enabled. You can still add `owner/repo` or a `plugins.json` link and toggle a plugin on or off.
+Tap a card to see the full description, tags, stats and every rule; packs tagged **Домен** also
+list all their domains with a copy button, and outdated official packs refresh automatically.
+The catalog contains **Russian Domens**, which routes Russian banks, government services and
+sites directly, outside the VPN. Your own routing rules take precedence.
 
 See [docs/PLUGINS.md](docs/PLUGINS.md) for the format and limitations (in Russian).
 

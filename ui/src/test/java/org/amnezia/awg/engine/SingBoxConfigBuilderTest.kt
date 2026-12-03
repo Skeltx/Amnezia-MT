@@ -73,6 +73,61 @@ class SingBoxConfigBuilderTest {
     }
 
     @Test
+    fun singleTunnelBecomesDefaultEvenWithCarveOutRules() {
+        val config = Config.parse(BufferedReader(StringReader(sample)))
+        val settings = RoutingSettings(
+            defaultOutbound = "direct",
+            rules = listOf(
+                RoutingRule(type = RoutingRuleType.APP, target = "com.example.bank", outbound = "direct"),
+                RoutingRule(type = RoutingRuleType.DOMAIN, target = "example.ru", outbound = "direct"),
+            ),
+        )
+
+        val json = SingBoxConfigBuilder.build(mapOf("home" to config), settings)
+        val root = JSONObject(json)
+
+        // Carve-out rules must not turn the only tunnel into a no-op.
+        assertEquals("tunnel_home", root.getJSONObject("route").getString("final"))
+
+        val split = RoutingSettings(
+            defaultOutbound = "direct",
+            rules = listOf(
+                RoutingRule(type = RoutingRuleType.APP, target = "com.example.app", outbound = "home"),
+            ),
+        )
+        val splitRoot = JSONObject(SingBoxConfigBuilder.build(mapOf("home" to config), split))
+        // An explicit "only this app goes through the tunnel" setup keeps the rest direct.
+        assertEquals("direct", splitRoot.getJSONObject("route").getString("final"))
+    }
+
+    @Test
+    fun collidingNamesUseUniqueTagsInRules() {
+        val config = Config.parse(BufferedReader(StringReader(sample)))
+        val settings = RoutingSettings(
+            defaultOutbound = "direct",
+            rules = listOf(
+                RoutingRule(type = RoutingRuleType.APP, target = "com.example.app", outbound = "a_b"),
+            ),
+        )
+
+        val json = SingBoxConfigBuilder.build(
+            linkedMapOf("a b" to config, "a_b" to config),
+            settings,
+        )
+        val rules = JSONObject(json).getJSONObject("route").getJSONArray("rules")
+
+        var routedTo: String? = null
+        for (i in 0 until rules.length()) {
+            val rule = rules.getJSONObject(i)
+            if (rule.optJSONArray("package_name")?.optString(0) == "com.example.app") {
+                routedTo = rule.optString("outbound")
+            }
+        }
+        // The second endpoint's tag got the "_2" suffix; its rule must follow it, not the old tag.
+        assertEquals("tunnel_a_b_2", routedTo)
+    }
+
+    @Test
     fun ipv4OnlyProfileDoesNotAdvertiseIpv6() {
         val ipv4Only = sample.replace(
             "Address = 192.0.2.2/32,2001:db8:ffff:ffff:ffff:ffff:ffff:ffff/128",

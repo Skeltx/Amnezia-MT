@@ -66,23 +66,18 @@ object SingBoxConfigBuilder {
             "direct", "block" -> settings.defaultOutbound
             else -> if (tags.containsKey(settings.defaultOutbound)) settings.defaultOutbound else "direct"
         }
-        // Turning on a single tunnel without any rules should keep the familiar "everything
-        // through this tunnel" behaviour. With several tunnels and no rules we stay on direct:
-        // otherwise all traffic would silently go through an arbitrary first tunnel and a dead
-        // server would look like "the VPN broke the internet".
-        //
-        // The same applies when the only user rules *exclude* apps from the tunnel: otherwise
-        // there would be no traffic routed to the tunnel at all, and the TUN would send everything
-        // straight to `direct` while the UI still reports "connected" (a silent leak).
+        // Turning on a single tunnel keeps the familiar "everything through this tunnel"
+        // behaviour. Carve-out rules (APP/DOMAIN/IP routed `direct` or `block`) must not leave
+        // the whole default route on `direct`: otherwise the TUN sends everything outside the
+        // VPN while the UI reports "connected". But if the user explicitly routes something
+        // *into* this tunnel (for example an IncludedApplications list), that is a split-tunnel
+        // setup and the default must stay `direct`.
         val enabledUserRules = userRules.filter { it.enabled }
-        val userAppRoutesToTunnel = enabledUserRules.any { rule ->
-            rule.type == RoutingRuleType.APP &&
-                rule.outbound.trim() !in setOf("direct", "block") &&
-                tags.containsKey(rule.outbound.trim())
+        val routesIntoOnlyTunnel = enabledUserRules.any { rule ->
+            rule.outbound.trim() == active.keys.first() ||
+                tags[rule.outbound.trim()] == tags[active.keys.first()]
         }
-        if (defaultOutbound == "direct" && active.size == 1 &&
-            enabledUserRules.none { it.type != RoutingRuleType.APP } && !userAppRoutesToTunnel
-        ) {
+        if (defaultOutbound == "direct" && active.size == 1 && !routesIntoOnlyTunnel) {
             defaultOutbound = active.keys.first()
         }
 
@@ -165,6 +160,7 @@ object SingBoxConfigBuilder {
                         routeRules.put(routeRule(
                             JSONObject().put("package_name", JSONArray().put(target)),
                             outbound,
+                            tags,
                         ))
                     } else {
                         tunnelApps += target
@@ -172,6 +168,7 @@ object SingBoxConfigBuilder {
                             routeRules.put(routeRule(
                                 JSONObject().put("package_name", JSONArray().put(target)),
                                 outbound,
+                                tags,
                             ))
                         }
                     }
@@ -181,7 +178,7 @@ object SingBoxConfigBuilder {
                     if (outbound == "block" || outbound == "direct" ||
                         tags.containsKey(outbound)
                     ) {
-                        routeRules.put(routeRule(domainMatcher(target), outbound))
+                        routeRules.put(routeRule(domainMatcher(target), outbound, tags))
                     }
                 }
 
@@ -196,6 +193,7 @@ object SingBoxConfigBuilder {
                         routeRules.put(routeRule(
                             JSONObject().put("ip_cidr", JSONArray().put(cidr)),
                             outbound,
+                            tags,
                         ))
                     }
                 }
@@ -259,13 +257,16 @@ object SingBoxConfigBuilder {
         return root.toString(2)
     }
 
-    private fun routeRule(matcher: JSONObject, outbound: String): JSONObject {
+    private fun routeRule(matcher: JSONObject, outbound: String, tags: Map<String, String>): JSONObject {
         val rule = JSONObject(matcher.toString())
         if (outbound == "block") {
             rule.put("action", "reject")
         } else {
             rule.put("action", "route")
-            rule.put("outbound", if (outbound == "direct") "direct" else tunnelTag(outbound))
+            rule.put(
+                "outbound",
+                if (outbound == "direct") "direct" else tags[outbound] ?: tunnelTag(outbound),
+            )
         }
         return rule
     }

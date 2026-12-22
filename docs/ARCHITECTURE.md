@@ -44,6 +44,8 @@ Amnezia MT — форк AmneziaWG для Android. Вместо одного пр
 | `theme.ThemeRepository` / `ThemeInstaller` / `ThemeApplier` | Встроенные и загруженные с GitHub палитры; seed-цвет применяется через `DynamicColors` (Android 12+). |
 | `plugin.PluginRepository` / `PluginInstaller` | Загруженные с GitHub наборы правил (`files/plugins/*.json`); `enabled` хранится в файле плагина. При первом открытии экрана `PluginInstaller` сам скачивает официальный `plugins/plugins.json` из репозитория проекта. |
 | `PluginsActivity` | UI плагинов: автозагрузка и автообновление официального каталога, установка по `owner/repo` или ссылке, переключатели, чипы тегов и подробности (`PluginDetailsSheet`) с полным описанием, правилами и списком доменов. |
+| `tgws.TgWsService` / `TgWsController` | Встроенный модуль **Telegram WS**: foreground-сервис с локальным MTProto-over-WebSocket прокси на `127.0.0.1:1443`, ссылка `tg://proxy`, случайный секрет. Исходящие сокеты прокси защищаются от VPN через `TgSocketProtector` → `VpnService.protect()`. |
+| `tgws.proxy.*` | Портированное MIT-ядро tg-ws-proxy (WSS/CF-транспорты, MTProto handshake, пул соединений); см. `NOTICE` и `LICENSE-MIT-TG-WS-PROXY.txt`. |
 | `util.AwgProfile` | Разбирает символы 8–9 имени `AWGWarpNN_…` и задаёт подпись и цвет аватарки профиля (1.5 / 2.0 / 3.0 / 3.1). |
 | `update.UpdateChecker` / `UpdateInstaller` | Проверяет `releases/latest`, сравнивает тег `v<N>` с `versionCode`, скачивает `ui-release.apk` в `cacheDir` и сверяет подпись с установленным приложением. |
 | `UpdateActivity` | Ручная и автоматическая проверка, показ изменений, загрузка и запуск системного установщика через `FileProvider`. |

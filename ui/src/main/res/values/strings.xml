@@ -427,4 +427,21 @@
     <string name="update_notes_title">What\'s new</string>
     <string name="update_later">Later</string>
     <string name="update_now">Update</string>
+
+    <!-- Built-in Telegram WS plugin -->
+    <string name="plugins_builtin">Built-in</string>
+    <string name="tgws_title">Telegram WS</string>
+    <string name="tgws_plugin_author">Amnezia MT</string>
+    <string name="tgws_kind">local proxy</string>
+    <string name="tgws_plugin_description">Local MTProto proxy over WebSocket: unblocks Telegram only, other apps keep their normal route.</string>
+    <string name="tgws_tag_builtin">Built-in</string>
+    <string name="tgws_details_running">Proxy is running on 127.0.0.1:1443. Tap “Open in Telegram” — the app will offer to enable the proxy.</string>
+    <string name="tgws_details_starting">Proxy is starting… Wait a couple of seconds and tap “Open in Telegram”.</string>
+    <string name="tgws_details_disabled">Built-in plugin is off. Turn it on or tap “Open in Telegram” — the proxy will start automatically.</string>
+    <string name="tgws_open_telegram">Open in Telegram</string>
+    <string name="tgws_copy_link">Copy link</string>
+    <string name="tgws_no_telegram">Telegram is not installed</string>
+    <string name="tgws_notification_channel">Telegram WS</string>
+    <string name="tgws_notification_starting">Starting proxy…</string>
+    <string name="tgws_notification_running">Proxy is running — open Telegram</string>
 </resources>

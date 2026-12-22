@@ -179,6 +179,16 @@
         </receiver>
 
         <service
+            android:name=".tgws.TgWsService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:stopWithTask="false">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="telegram_ws_proxy" />
+        </service>
+
+        <service
             android:name=".engine.SingBoxService"
             android:exported="false"
             android:foregroundServiceType="specialUse"

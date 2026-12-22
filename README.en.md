@@ -42,8 +42,9 @@ which endpoint a package, domain or subnet uses.
   (1.5 / 2.0 / 3.0 / 3.1) as a coloured badge on the tunnel avatar.
 - **Themes** — eight palettes, Material You dynamic colour on Android 12+, custom themes
   loaded from GitHub, plus system/light/dark mode and system/English/Russian language.
-- **Routing plugins** — rule packs from GitHub; the official catalog is downloaded on first
-  open, and “Russian Domens” bypasses the VPN for Russian banks and sites.
+- **Routing plugins** - rule packs from GitHub; the official catalog is downloaded on first
+  open, and "Russian Domens" bypasses the VPN for Russian banks and sites. A built-in
+  **Telegram WS** module runs a local MTProto-over-WebSocket proxy for Telegram only.
 - **In-app updates** — checks GitHub Releases and shows a banner on the main screen; a tap
   downloads the APK, verifies its signature and opens the system installer.
 - **No root, no analytics** — keys and rules stay on the device.
@@ -110,14 +111,21 @@ reads `AmneziaWG 3.1`. Colours match awgconfig.com; unknown names keep the norma
 
 ## Plugins
 
-**Settings → Routing → Plugins.** A plugin is a JSON rule pack downloaded from GitHub; no
-plugin ships in the APK. On first open the app downloads the official
+**Settings → Routing → Plugins.** A plugin is a JSON rule pack downloaded from GitHub; rule
+packs do not ship in the APK. A separate built-in **Telegram WS** module is listed on the same
+screen. On first open the app downloads the official
 [plugins/plugins.json](plugins/plugins.json) catalog, so known plugins are already visible and
 enabled. You can still add `owner/repo` or a `plugins.json` link and toggle a plugin on or off.
 Tap a card to see the full description, tags, stats and every rule; packs tagged **Домен** also
 list all their domains with a copy button, and outdated official packs refresh automatically.
 The catalog contains **Russian Domens**, which routes Russian banks, government services and
 sites directly, outside the VPN. Your own routing rules take precedence.
+
+The built-in **Telegram WS** module is a local MTProto-over-WebSocket proxy based on the MIT
+tg-ws-proxy project. Enable it, open its card and tap **Open in Telegram**: the app starts the
+proxy on `127.0.0.1:1443` and offers to add it to Telegram. Only Telegram uses the proxy; other
+apps are untouched. It runs in a foreground service and protects its outbound sockets from the
+VPN TUN. Voice calls (UDP) may not work through the WebSocket proxy.
 
 See [docs/PLUGINS.md](docs/PLUGINS.md) for the format and limitations (in Russian).
 

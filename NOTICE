@@ -20,3 +20,6 @@ Third-party components
 - sing-box-lx 1.14.4-lx.37 (libbox.aar): GPL-3.0, https://github.com/Leadaxe/sing-box-lx
   The AAR is downloaded by scripts/fetch-libbox.sh and is not stored in this repository.
 - AndroidX, Material Components, ZXing: Apache-2.0 / MIT; see their respective notices.
+- tg-ws-proxy / tg-ws-proxy-android proxy core (MIT): Copyright (c) 2026 Flowseal and Vadim,
+  https://github.com/Flowseal/tg-ws-proxy and https://github.com/ihtfw/tg-ws-proxy-android;
+  see LICENSE-MIT-TG-WS-PROXY.txt. Used for the built-in Telegram WS module.

@@ -14,6 +14,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.VpnService
+import org.amnezia.awg.tgws.TgSocketProtector
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
@@ -92,6 +93,7 @@ class SingBoxService : VpnService(), PlatformInterface, CommandServerHandler {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
+        TgSocketProtector.install(this) { socket -> protect(socket) }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -109,6 +111,7 @@ class SingBoxService : VpnService(), PlatformInterface, CommandServerHandler {
     }
 
     override fun onDestroy() {
+        TgSocketProtector.remove(this)
         stopping = true
         // Never free the native CommandServer on the main thread while the worker may still be
         // inside startOrReloadService(): that is a use-after-free in native code. Queue the

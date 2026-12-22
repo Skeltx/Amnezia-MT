@@ -4,7 +4,12 @@
  */
 package org.amnezia.awg.activity
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuItem
@@ -34,6 +39,9 @@ import org.amnezia.awg.plugin.PluginInstaller
 import org.amnezia.awg.plugin.PluginRepository
 import org.amnezia.awg.plugin.RoutingPlugin
 import org.amnezia.awg.theme.ThemeApplier
+import org.amnezia.awg.tgws.TgWsController
+import org.amnezia.awg.tgws.TgWsService
+import org.amnezia.awg.util.ClipboardUtils
 import org.amnezia.awg.util.UserKnobs
 
 /**
@@ -67,6 +75,9 @@ class PluginsActivity : AppCompatActivity(), PluginDetailsSheet.Listener {
 
     override fun onResume() {
         super.onResume()
+        if (TgWsController.isEnabled(this) && !TgWsService.running) {
+            TgWsController.setEnabled(this, true)
+        }
         reload()
         seedOfficialCatalogIfNeeded()
         refreshOfficialIfOutdated()
@@ -87,6 +98,8 @@ class PluginsActivity : AppCompatActivity(), PluginDetailsSheet.Listener {
 
     private fun reload() {
         val rows = mutableListOf<Row>()
+        rows += Row.Header(getString(R.string.plugins_builtin))
+        rows += Row.Item(builtinPlugin())
         rows += Row.Header(getString(R.string.plugins_installed))
         val installed = PluginRepository.installed()
         if (installed.isEmpty()) {
@@ -98,6 +111,17 @@ class PluginsActivity : AppCompatActivity(), PluginDetailsSheet.Listener {
         }
         adapter.submit(rows)
     }
+
+    private fun builtinPlugin(): RoutingPlugin = RoutingPlugin(
+        id = TgWsController.PLUGIN_ID,
+        name = getString(R.string.tgws_title),
+        description = getString(R.string.tgws_plugin_description),
+        author = getString(R.string.tgws_plugin_author),
+        version = 1,
+        tags = listOf("Telegram", getString(R.string.tgws_tag_builtin)),
+        rules = emptyList(),
+        enabled = TgWsController.isEnabled(this),
+    )
 
     /**
      * Installs the official catalog once for fresh users. Existing installs keep their enabled
@@ -147,14 +171,64 @@ class PluginsActivity : AppCompatActivity(), PluginDetailsSheet.Listener {
     }
 
     private fun setEnabled(plugin: RoutingPlugin, enabled: Boolean) {
+        if (plugin.id == TgWsController.PLUGIN_ID) {
+            TgWsController.setEnabled(this, enabled)
+            reload()
+            return
+        }
         if (!PluginRepository.setEnabled(plugin.id, enabled)) return
         reloadRouting()
         reload()
     }
 
     private fun showDetails(plugin: RoutingPlugin, focusDomains: Boolean) {
+        if (plugin.id == TgWsController.PLUGIN_ID) {
+            showTgWsDetails()
+            return
+        }
         PluginDetailsSheet.newInstance(plugin, focusDomains)
             .show(supportFragmentManager, "plugin_details")
+    }
+
+    private fun showTgWsDetails() {
+        val enabled = TgWsController.isEnabled(this)
+        val message = when {
+            !enabled -> getString(R.string.tgws_details_disabled)
+            TgWsService.running -> getString(R.string.tgws_details_running)
+            else -> getString(R.string.tgws_details_starting)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.tgws_title)
+            .setMessage(message)
+            .setPositiveButton(R.string.tgws_open_telegram) { _, _ ->
+                if (!TgWsController.isEnabled(this)) {
+                    TgWsController.setEnabled(this, true)
+                    reload()
+                    Handler(Looper.getMainLooper()).postDelayed({ openTelegram() }, 1200L)
+                } else {
+                    openTelegram()
+                }
+            }
+            .setNeutralButton(R.string.tgws_copy_link) { _, _ ->
+                ClipboardUtils.copyPlainText(
+                    findViewById(R.id.plugins),
+                    TgWsController.link(this),
+                    getString(R.string.tgws_title),
+                )
+            }
+            .setNegativeButton(R.string.theme_cancel, null)
+            .show()
+    }
+
+    private fun openTelegram() {
+        try {
+            startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse(TgWsController.link(this)))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        } catch (_: ActivityNotFoundException) {
+            Snackbar.make(findViewById(R.id.plugins), R.string.tgws_no_telegram, Snackbar.LENGTH_LONG).show()
+        }
     }
 
     override fun onPluginChanged() {
@@ -287,11 +361,15 @@ class PluginsActivity : AppCompatActivity(), PluginDetailsSheet.Listener {
                 val parts = mutableListOf<String>()
                 if (plugin.author.isNotBlank()) parts += plugin.author
                 parts += itemView.context.getString(R.string.plugin_version, plugin.version)
-                parts += itemView.context.resources.getQuantityString(
-                    R.plurals.plugin_rules_count,
-                    plugin.rules.size,
-                    plugin.rules.size,
-                )
+                if (plugin.id == TgWsController.PLUGIN_ID) {
+                    parts += itemView.context.getString(R.string.tgws_kind)
+                } else {
+                    parts += itemView.context.resources.getQuantityString(
+                        R.plurals.plugin_rules_count,
+                        plugin.rules.size,
+                        plugin.rules.size,
+                    )
+                }
                 meta.text = parts.joinToString(" · ")
                 description.text = plugin.description
                 description.visibility = if (plugin.description.isBlank()) View.GONE else View.VISIBLE
